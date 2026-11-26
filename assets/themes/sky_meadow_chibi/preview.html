@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PadCraft Xiaomi Pad — Sky Meadow Chibi (Theme Preview)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f0f7ff;
+      --card: #ffffff;
+      --border: #dbeafe;
+      --foreground: #1e293b;
+      --muted-foreground: #64748b;
+      --primary: #0284c7;
+      --primary-foreground: #ffffff;
+    }
+    .kawaii-font {
+      font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Quicksand", "Nunito", "Comic Sans MS", system-ui, sans-serif;
+    }
+    .puffy-widget {
+      background: rgba(255, 253, 248, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2.5px solid #FFFFFF;
+      box-shadow:
+        0 8px 20px -4px rgba(59, 130, 246, 0.18),
+        0 4px 0 0 rgba(186, 230, 253, 0.75);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .puffy-widget:hover { transform: translateY(-2px) scale(1.01); }
+    .doodle-dash { border: 2px dashed rgba(96, 165, 250, 0.42); }
+    .pad-bezel {
+      box-shadow: 0 24px 60px -12px rgba(30, 58, 138, 0.35), inset 0 0 0 2px rgba(255,255,255,0.2);
+    }
+
+    /* Sticker sheet for widget accents */
+    .sticker-crop {
+      background-image: url('./stickers_sheet.jpg');
+      background-size: 300% 200%;
+      background-repeat: no-repeat;
+      mix-blend-mode: multiply;
+    }
+    .sticker-cat    { background-position: 50% 12%; }
+    .sticker-bunny  { background-position: 92% 12%; }
+    .sticker-duck   { background-position: 50% 88%; }
+
+    /* 4x3 Core App Icons Sheet */
+    .core-icon {
+      background-image: url('./app_icons_core_sheet.jpg');
+      background-size: 400% 300%;
+      background-repeat: no-repeat;
+    }
+    .ic-phone    { background-position: 5% 8%; }
+    .ic-messages { background-position: 35% 8%; }
+    .ic-camera   { background-position: 65% 8%; }
+    .ic-photos   { background-position: 95% 8%; }
+    .ic-notes    { background-position: 5% 50%; }
+    .ic-calendar { background-position: 35% 50%; }
+    .ic-clock    { background-position: 65% 50%; }
+    .ic-files    { background-position: 95% 50%; }
+    .ic-calc     { background-position: 5% 92%; }
+    .ic-settings { background-position: 35% 92%; }
+    .ic-music    { background-position: 65% 92%; }
+    .ic-browser  { background-position: 95% 92%; }
+
+    /* 4x3 Social & Control Icons Sheet */
+    .social-icon {
+      background-image: url('./app_icons_social_control_sheet.jpg');
+      background-size: 400% 300%;
+      background-repeat: no-repeat;
+    }
+    .ic-fb       { background-position: 5% 8%; }
+    .ic-ig       { background-position: 35% 8%; }
+    .ic-yt       { background-position: 65% 8%; }
+    .ic-tiktok   { background-position: 95% 8%; }
+    .ic-maps     { background-position: 5% 50%; }
+    .ic-mail     { background-position: 35% 50%; }
+    .ic-art      { background-position: 65% 50%; }
+    .ic-weather  { background-position: 95% 50%; }
+    .ic-wifi     { background-position: 5% 92%; }
+    .ic-bt       { background-position: 35% 92%; }
+    .ic-bright   { background-position: 65% 92%; }
+    .ic-focus    { background-position: 95% 92%; }
+
+    .app-tile {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      filter: drop-shadow(0 4px 8px rgba(30, 64, 175, 0.18));
+    }
+    .app-tile:hover { transform: translateY(-3px) scale(1.07); }
+    .app-tile:active { transform: scale(0.92); }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-4 md:p-6 kawaii-font">
+  <div class="max-w-6xl mx-auto space-y-5">
+
+    <!-- Header Controls -->
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200">
+            ✨ Custom Chibi App Icons
+          </span>
+          <span class="text-xs text-[var(--muted-foreground)]">24 Icons (Hệ thống + Mạng xã hội + Control)</span>
+        </div>
+        <h1 class="text-lg font-bold mt-1">Bầu Trời Hoa Cỏ &amp; Thú Chibi — Bộ Icon Ứng Dụng Riêng</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Mỗi icon kết hợp trực tiếp biểu tượng ứng dụng với thú chibi (không dùng badge góc cứng), kèm Control Bubble pastel.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="inline-flex rounded-2xl border border-[var(--border)] p-1 bg-[var(--background)]">
+          <button id="btn-land" onclick="setOrientation('landscape')"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[var(--primary)] text-[var(--primary-foreground)]">
+            16:10 Ngang
+          </button>
+          <button id="btn-port" onclick="setOrientation('portrait')"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            10:16 Dọc
+          </button>
+        </div>
+
+        <div class="inline-flex rounded-2xl border border-[var(--border)] p-1 bg-[var(--background)]">
+          <button id="btn-page1" onclick="setIconPage(1)"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[var(--primary)] text-[var(--primary-foreground)]">
+            App Cơ Bản
+          </button>
+          <button id="btn-page2" onclick="setIconPage(2)"
+            class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            Mạng Xã Hội &amp; Control
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Xiaomi Pad Mockup -->
+    <div class="flex justify-center">
+      <div id="pad-frame"
+        class="pad-bezel relative bg-slate-800 rounded-[34px] p-3.5 transition-all duration-500 w-full max-w-[920px] aspect-[16/10] overflow-hidden">
+
+        <div class="absolute top-1.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-slate-600 z-30"></div>
+
+        <div id="pad-screen"
+          class="relative w-full h-full rounded-[24px] overflow-hidden select-none flex flex-col justify-between bg-sky-300">
+
+          <img id="wallpaper-img"
+            src="./wallpaper_landscape.jpg"
+            alt="Sky Meadow Chibi Wallpaper"
+            class="absolute inset-0 w-full h-full object-cover object-center transition-all duration-500 pointer-events-none" />
+
+          <!-- Status Bar -->
+          <div class="relative z-10 flex items-center justify-between px-6 pt-3 pb-1 text-[11px] font-bold text-white drop-shadow-[0_1px_2px_rgba(30,64,175,0.45)]">
+            <div class="flex items-center gap-2">
+              <span id="status-time">15:36</span>
+              <span>✿ Thứ Tư, 25/11</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span>☁️ Wi-Fi</span>
+              <span class="bg-white/40 backdrop-blur-sm px-2.5 py-0.5 rounded-full text-[10px] text-sky-950 font-bold">88% ♥</span>
+            </div>
+          </div>
+
+          <!-- Home Screen Layout -->
+          <div id="home-grid" class="relative z-10 flex-1 px-6 py-2 grid grid-cols-12 gap-4 items-start overflow-hidden">
+
+            <!-- Left Column: Widgets -->
+            <div id="col-widgets-left" class="col-span-6 flex flex-col gap-3">
+              <div class="grid grid-cols-12 gap-3">
+                <div class="col-span-7 puffy-widget rounded-[26px] p-2">
+                  <div class="doodle-dash rounded-[20px] p-2.5 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-[10px] font-bold text-sky-600">✦ Good Day</div>
+                      <div id="widget-clock" class="text-[30px] font-extrabold tracking-tight text-[#3B5998] leading-none mt-0.5">15:36</div>
+                      <div class="text-[10px] font-bold text-[#5B7DB1] mt-1">Thứ 4 • 25 Tháng 11</div>
+                    </div>
+                    <div class="w-14 h-14 rounded-full bg-[#E8F6FF] border-2 border-white flex items-center justify-center shrink-0">
+                      <div class="w-12 h-12 sticker-crop sticker-cat"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="col-span-5 puffy-widget rounded-[26px] p-2" style="background: linear-gradient(160deg, rgba(255,253,248,0.88), rgba(224,242,254,0.85));">
+                  <div class="doodle-dash rounded-[20px] p-2.5 flex flex-col justify-between h-full">
+                    <div class="flex items-center justify-between text-[11px] font-bold text-[#3B5998]">
+                      <span>✿ Hà Nội</span><span>🌤️</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <div class="text-2xl font-extrabold text-[#3B5998]">26°</div>
+                      <div class="w-10 h-10 rounded-full bg-[#FEF9C3]/70 flex items-center justify-center">
+                        <div class="w-9 h-9 sticker-crop sticker-duck"></div>
+                      </div>
+                    </div>
+                    <div class="text-[10px] font-bold text-emerald-700">Nắng nhẹ • 21°–28°</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Control Bubble Widget + Quote -->
+              <div class="grid grid-cols-12 gap-3">
+                <div class="col-span-5 puffy-widget rounded-[26px] p-2.5 flex flex-col justify-between">
+                  <div class="text-[10px] font-bold text-[#3B5998] mb-1.5">☁️ Control</div>
+                  <div class="grid grid-cols-2 gap-1.5 place-items-center">
+                    <div class="w-10 h-10 rounded-full overflow-hidden social-icon ic-wifi app-tile cursor-pointer" title="Wi-Fi"></div>
+                    <div class="w-10 h-10 rounded-full overflow-hidden social-icon ic-bt app-tile cursor-pointer" title="Bluetooth"></div>
+                    <div class="w-10 h-10 rounded-full overflow-hidden social-icon ic-bright app-tile cursor-pointer" title="Brightness"></div>
+                    <div class="w-10 h-10 rounded-full overflow-hidden social-icon ic-focus app-tile cursor-pointer" title="Focus Mode"></div>
+                  </div>
+                </div>
+
+                <div class="col-span-7 puffy-widget rounded-[26px] p-2" style="background: linear-gradient(135deg, rgba(255,253,248,0.88), rgba(252,231,243,0.78));">
+                  <div class="doodle-dash rounded-[20px] p-2.5 flex items-center gap-2.5 h-full" style="border-color: rgba(244, 114, 182, 0.35);">
+                    <div class="w-12 h-12 rounded-full bg-pink-50 border-2 border-white shrink-0 flex items-center justify-center">
+                      <div class="w-11 h-11 sticker-crop sticker-bunny"></div>
+                    </div>
+                    <div>
+                      <span class="text-[9px] font-extrabold uppercase tracking-wider text-pink-500">♡ Daily Hug</span>
+                      <p class="text-[11px] font-bold text-[#4A5568] leading-snug">
+                        "Hôm nay trời xanh lắm, giữ một nụ cười nhỏ nhé!"
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Custom App Icons Grid (4x2) -->
+            <div id="col-icons-right" class="col-span-6 flex justify-end pt-1">
+              <div id="icons-grid" class="grid grid-cols-4 gap-x-3.5 gap-y-3"></div>
+            </div>
+
+          </div>
+
+          <!-- Dock with Core Icons -->
+          <div class="relative z-10 flex justify-center pb-2.5">
+            <div class="puffy-widget rounded-full px-4 py-1.5 flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl overflow-hidden core-icon ic-phone app-tile cursor-pointer"></div>
+              <div class="w-9 h-9 rounded-xl overflow-hidden core-icon ic-messages app-tile cursor-pointer"></div>
+              <div class="w-9 h-9 rounded-xl overflow-hidden core-icon ic-browser app-tile cursor-pointer"></div>
+              <div class="w-9 h-9 rounded-xl overflow-hidden core-icon ic-camera app-tile cursor-pointer"></div>
+              <div class="w-9 h-9 rounded-xl overflow-hidden core-icon ic-music app-tile cursor-pointer"></div>
+              <div class="w-9 h-9 rounded-xl overflow-hidden core-icon ic-settings app-tile cursor-pointer"></div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Both Full Icon Sheets Showcase -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2 shadow-sm">
+        <h2 class="text-sm font-bold">Bộ 1: 12 Icon Ứng Dụng Cơ Bản</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">Điện thoại, Tin nhắn, Camera, Ảnh, Ghi chú, Lịch, Đồng hồ, Tệp, Máy tính, Cài đặt, Nhạc, Trình duyệt.</p>
+        <img src="./app_icons_core_sheet.jpg" alt="Core App Icons" class="w-full rounded-xl border border-[var(--border)]" />
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2 shadow-sm">
+        <h2 class="text-sm font-bold">Bộ 2: Mạng Xã Hội, Tiện Ích &amp; Control Bubble</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">Facebook, Instagram, YouTube, TikTok, Bản đồ, Hộp thư, Bảng vẽ, Thời tiết + 4 nút Control Center.</p>
+        <img src="./app_icons_social_control_sheet.jpg" alt="Social and Control Icons" class="w-full rounded-xl border border-[var(--border)]" />
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const PAGE_1 = [
+      { label: "Ghi chú", sheet: "core-icon", cls: "ic-notes" },
+      { label: "Lịch", sheet: "core-icon", cls: "ic-calendar" },
+      { label: "Thư viện", sheet: "core-icon", cls: "ic-photos" },
+      { label: "Camera", sheet: "core-icon", cls: "ic-camera" },
+      { label: "Đồng hồ", sheet: "core-icon", cls: "ic-clock" },
+      { label: "Tệp tin", sheet: "core-icon", cls: "ic-files" },
+      { label: "Máy tính", sheet: "core-icon", cls: "ic-calc" },
+      { label: "Cài đặt", sheet: "core-icon", cls: "ic-settings" }
+    ];
+
+    const PAGE_2 = [
+      { label: "Facebook", sheet: "social-icon", cls: "ic-fb" },
+      { label: "Instagram", sheet: "social-icon", cls: "ic-ig" },
+      { label: "YouTube", sheet: "social-icon", cls: "ic-yt" },
+      { label: "TikTok", sheet: "social-icon", cls: "ic-tiktok" },
+      { label: "Bản đồ", sheet: "social-icon", cls: "ic-maps" },
+      { label: "Hộp thư", sheet: "social-icon", cls: "ic-mail" },
+      { label: "Vẽ Chibi", sheet: "social-icon", cls: "ic-art" },
+      { label: "Thời tiết", sheet: "social-icon", cls: "ic-weather" }
+    ];
+
+    let currentPage = 1;
+    function renderIcons() {
+      const list = currentPage === 1 ? PAGE_1 : PAGE_2;
+      const grid = document.getElementById('icons-grid');
+      grid.innerHTML = list.map(app => `
+        <button class="flex flex-col items-center gap-1 focus:outline-none">
+          <div class="app-tile w-14 h-14 rounded-[18px] overflow-hidden ${app.sheet} ${app.cls}"></div>
+          <span class="text-[10px] font-bold text-[#2C4A7A] bg-white/80 backdrop-blur-sm px-2 py-0.5 rounded-full shadow-sm">
+            ${app.label}
+          </span>
+        </button>
+      `).join('');
+    }
+    renderIcons();
+
+    function setIconPage(page) {
+      currentPage = page;
+      document.getElementById('btn-page1').className = page === 1
+        ? "px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[var(--primary)] text-[var(--primary-foreground)]"
+        : "px-3.5 py-1.5 rounded-xl text-xs font-bold transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]";
+      document.getElementById('btn-page2').className = page === 2
+        ? "px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[var(--primary)] text-[var(--primary-foreground)]"
+        : "px-3.5 py-1.5 rounded-xl text-xs font-bold transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]";
+      renderIcons();
+    }
+
+    function setOrientation(mode) {
+      const frame = document.getElementById('pad-frame');
+      const img = document.getElementById('wallpaper-img');
+      const grid = document.getElementById('home-grid');
+      const colL = document.getElementById('col-widgets-left');
+      const colR = document.getElementById('col-icons-right');
+      const btnL = document.getElementById('btn-land');
+      const btnP = document.getElementById('btn-port');
+
+      if (mode === 'portrait') {
+        frame.classList.remove('max-w-[920px]', 'aspect-[16/10]');
+        frame.classList.add('max-w-[460px]', 'aspect-[10/16]');
+        img.src = './wallpaper_portrait.jpg';
+        grid.classList.remove('grid-cols-12');
+        grid.classList.add('grid-cols-1', 'content-start');
+        colL.classList.remove('col-span-6');
+        colR.classList.remove('col-span-6', 'justify-end');
+        colR.classList.add('justify-center');
+        btnP.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[var(--primary)] text-[var(--primary-foreground)]";
+        btnL.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]";
+      } else {
+        frame.classList.remove('max-w-[460px]', 'aspect-[10/16]');
+        frame.classList.add('max-w-[920px]', 'aspect-[16/10]');
+        img.src = './wallpaper_landscape.jpg';
+        grid.classList.remove('grid-cols-1', 'content-start');
+        grid.classList.add('grid-cols-12');
+        colL.classList.add('col-span-6');
+        colR.classList.add('col-span-6', 'justify-end');
+        colR.classList.remove('justify-center');
+        btnL.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold transition bg-[var(--primary)] text-[var(--primary-foreground)]";
+        btnP.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]";
+      }
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('widget-clock').textContent = `${hh}:${mm}`;
+      document.getElementById('status-time').textContent = `${hh}:${mm}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+  </script>
+</body>
+</html>

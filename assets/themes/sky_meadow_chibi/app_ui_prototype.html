@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PadCraft Studio — Kawaii App UI Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f0f7ff;
+      --card: #ffffff;
+      --border: #dbeafe;
+      --foreground: #1e293b;
+      --muted-foreground: #64748b;
+    }
+    .kawaii-font {
+      font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Quicksand", "Nunito", "Comic Sans MS", system-ui, sans-serif;
+    }
+    .app-shell {
+      background: linear-gradient(145deg, #EFF8FF 0%, #F8FCFF 45%, #F2FBF4 100%);
+      box-shadow: 0 24px 60px -12px rgba(30, 58, 138, 0.28), inset 0 0 0 2px rgba(255,255,255,0.6);
+    }
+    .puffy-card {
+      background: rgba(255, 253, 248, 0.92);
+      border: 2.5px solid #FFFFFF;
+      box-shadow: 0 6px 18px -4px rgba(59, 130, 246, 0.14), 0 4px 0 0 rgba(186, 230, 253, 0.65);
+    }
+    .puffy-btn {
+      box-shadow: 0 4px 0 0 rgba(56, 189, 248, 0.45);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .puffy-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 0 rgba(56, 189, 248, 0.45);
+    }
+    .doodle-dash { border: 2px dashed rgba(96, 165, 250, 0.38); }
+    .sticker-crop {
+      background-image: url('./stickers_sheet.jpg');
+      background-size: 300% 200%;
+      background-repeat: no-repeat;
+      mix-blend-mode: multiply;
+    }
+    .st-bear   { background-position: 8% 12%; }
+    .st-cat    { background-position: 50% 12%; }
+    .st-bunny  { background-position: 92% 12%; }
+    .st-cloud  { background-position: 8% 88%; }
+    .st-duck   { background-position: 50% 88%; }
+    .st-planet { background-position: 92% 88%; }
+
+    .core-icon {
+      background-image: url('./app_icons_core_sheet.jpg');
+      background-size: 400% 300%;
+      background-repeat: no-repeat;
+    }
+    .ic-phone    { background-position: 5% 8%; }
+    .ic-messages { background-position: 35% 8%; }
+    .ic-camera   { background-position: 65% 8%; }
+    .ic-photos   { background-position: 95% 8%; }
+    .ic-notes    { background-position: 5% 50%; }
+    .ic-calendar { background-position: 35% 50%; }
+    .ic-clock    { background-position: 65% 50%; }
+    .ic-settings { background-position: 35% 92%; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-3 md:p-5 kawaii-font">
+  <div class="max-w-6xl mx-auto space-y-4">
+
+    <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+      <div>
+        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200">
+          ☁️ PadCraft Studio App UI
+        </span>
+        <span class="text-xs text-[var(--muted-foreground)] ml-2">Adaptive 3-Cột (Navigation Rail + Live Canvas + Inspector)</span>
+      </div>
+      <div id="toast" class="hidden text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-full">
+        ✨ Đã áp dụng thay đổi lên Live Canvas!
+      </div>
+    </div>
+
+    <div class="bg-slate-800 rounded-[34px] p-3.5 shadow-2xl max-w-[1040px] mx-auto">
+      <div class="app-shell rounded-[24px] overflow-hidden grid grid-cols-12 min-h-[580px]">
+
+        <aside class="col-span-2 bg-white/75 border-r-2 border-white p-3 flex flex-col justify-between">
+          <div class="space-y-4">
+            <div class="flex items-center gap-2 px-1.5 pt-1">
+              <img src="./padcraft_app_icon.jpg" alt="PadCraft Studio" class="w-10 h-10 rounded-2xl object-cover border-2 border-white shadow-sm shrink-0" />
+              <div class="leading-tight">
+                <div class="text-sm font-extrabold text-[#3B5998]">PadCraft</div>
+                <div class="text-[10px] font-bold text-sky-500">Sky Studio</div>
+              </div>
+            </div>
+
+            <nav class="space-y-1.5">
+              <button onclick="switchTab('widgets')" id="nav-widgets"
+                class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold bg-sky-100 text-[#3B5998] border-2 border-white shadow-sm transition">
+                <span>🎨</span><span>Widget</span>
+              </button>
+              <button onclick="switchTab('icons')" id="nav-icons"
+                class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold text-[#5B7DB1] hover:bg-white/70 transition">
+                <span>🐾</span><span>Icon 1x1</span>
+              </button>
+              <button onclick="switchTab('wallpaper')" id="nav-wallpaper"
+                class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold text-[#5B7DB1] hover:bg-white/70 transition">
+                <span>🖼️</span><span>Hình nền</span>
+              </button>
+              <button onclick="switchTab('hyperos')" id="nav-hyperos"
+                class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold text-[#5B7DB1] hover:bg-white/70 transition">
+                <span>⚙️</span><span>HyperOS</span>
+              </button>
+            </nav>
+          </div>
+
+          <div class="puffy-card rounded-2xl p-2.5 text-center space-y-1">
+            <div class="w-10 h-10 mx-auto sticker-crop st-cat"></div>
+            <div class="text-[10px] font-extrabold text-[#3B5998]">Sky Meadow</div>
+            <div class="text-[9px] font-bold text-emerald-600 bg-emerald-50 rounded-full py-0.5">● Đang chọn</div>
+          </div>
+        </aside>
+
+        <main class="col-span-6 p-4 flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <h2 id="canvas-title" class="text-sm font-extrabold text-[#3B5998]">✨ Widget Studio — Xem trước trực tiếp</h2>
+            <div class="inline-flex rounded-full bg-white/80 border border-sky-100 p-0.5 text-[11px] font-bold">
+              <button onclick="setCanvasRatio('land')" id="ratio-land" class="px-2.5 py-1 rounded-full bg-sky-500 text-white">16:10</button>
+              <button onclick="setCanvasRatio('port')" id="ratio-port" class="px-2.5 py-1 rounded-full text-[#5B7DB1]">10:16</button>
+            </div>
+          </div>
+
+          <div id="canvas-stage" class="relative flex-1 rounded-[26px] overflow-hidden border-[3px] border-white shadow-md flex items-center justify-center p-5 bg-sky-200">
+            <img id="canvas-bg" src="./wallpaper_landscape.jpg"
+              class="absolute inset-0 w-full h-full object-cover pointer-events-none" />
+
+            <div id="view-widgets" class="relative z-10 w-full max-w-[330px]">
+              <div id="live-widget-card" class="puffy-card rounded-[28px] p-2.5 transition-all" style="background: rgba(255,253,248,0.88);">
+                <div class="doodle-dash rounded-[22px] p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <div id="lw-badge" class="inline-flex items-center gap-1 text-[10px] font-bold text-sky-600 bg-sky-100/80 px-2 py-0.5 rounded-full mb-1">
+                      ✦ CLOUDS_AND_SPARKLES
+                    </div>
+                    <div id="lw-main" class="text-4xl font-extrabold text-[#3B5998] leading-none">15:42</div>
+                    <div id="lw-sub" class="text-xs font-bold text-[#5B7DB1] mt-1.5">Thứ 4 • 25 Tháng 11</div>
+                  </div>
+                  <div class="w-20 h-20 rounded-full bg-[#E8F6FF] border-2 border-white flex items-center justify-center shrink-0">
+                    <div id="lw-sticker" class="w-16 h-16 sticker-crop st-cat"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div id="view-icons" class="hidden relative z-10 w-full max-w-[360px]">
+              <div class="puffy-card rounded-[26px] p-4">
+                <div class="text-xs font-extrabold text-[#3B5998] mb-3 text-center">Chọn Icon để Ghim Tuần Tự (Không Badge)</div>
+                <div class="grid grid-cols-4 gap-3 place-items-center">
+                  <div class="w-12 h-12 rounded-2xl core-icon ic-phone shadow-sm cursor-pointer hover:scale-110 transition"></div>
+                  <div class="w-12 h-12 rounded-2xl core-icon ic-messages shadow-sm cursor-pointer hover:scale-110 transition"></div>
+                  <div class="w-12 h-12 rounded-2xl core-icon ic-camera shadow-sm cursor-pointer hover:scale-110 transition"></div>
+                  <div class="w-12 h-12 rounded-2xl core-icon ic-photos shadow-sm cursor-pointer hover:scale-110 transition"></div>
+                  <div class="w-12 h-12 rounded-2xl core-icon ic-notes shadow-sm cursor-pointer hover:scale-110 transition"></div>
+                  <div class="w-12 h-12 rounded-2xl core-icon ic-calendar shadow-sm cursor-pointer hover:scale-110 transition"></div>
+                  <div class="w-12 h-12 rounded-2xl core-icon ic-clock shadow-sm cursor-pointer hover:scale-110 transition"></div>
+                  <div class="w-12 h-12 rounded-2xl core-icon ic-settings shadow-sm cursor-pointer hover:scale-110 transition"></div>
+                </div>
+              </div>
+            </div>
+
+            <div id="view-wallpaper" class="hidden relative z-10 w-full h-full flex items-center justify-center">
+              <div class="border-2 border-dashed border-white/90 rounded-2xl px-4 py-2 bg-sky-900/25 backdrop-blur-sm text-white text-xs font-bold">
+                Safe-Zone 16:10 &amp; 10:16 đã căn giữa cụm thú chibi 🌸
+              </div>
+            </div>
+
+            <div id="view-hyperos" class="hidden relative z-10 w-full max-w-[360px]">
+              <div class="puffy-card rounded-[26px] p-4 space-y-2.5 text-xs">
+                <div class="font-extrabold text-[#3B5998] text-sm">Checklist Quyền HyperOS</div>
+                <div class="flex items-center justify-between bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2 font-bold text-emerald-800">
+                  <span>✓ Tự khởi chạy (Autostart)</span><span>Đã bật</span>
+                </div>
+                <div class="flex items-center justify-between bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2 font-bold text-emerald-800">
+                  <span>✓ Ghim lối tắt Home Screen</span><span>Đã bật</span>
+                </div>
+                <div class="flex items-center justify-between bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-bold text-amber-800">
+                  <span>! Pin: Không hạn chế</span><span>Kiểm tra</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-3">
+            <div class="text-[11px] font-bold text-[#5B7DB1]">
+              Render Cache: 1080×540px • 0% pin trên Launcher
+            </div>
+            <button onclick="showToast('✨ Đã gửi yêu cầu ghim lên Xiaomi Pad Home Screen!')"
+              class="puffy-btn px-5 py-2 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-extrabold">
+              📌 Ghim lên Home Screen
+            </button>
+          </div>
+        </main>
+
+        <aside class="col-span-4 bg-white/80 border-l-2 border-white p-4 flex flex-col justify-between gap-3 overflow-y-auto">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-[#3B5998]">🎀 Tùy chỉnh Widget</h3>
+              <span class="text-[10px] font-bold text-pink-500 bg-pink-50 px-2 py-0.5 rounded-full">Live Sync</span>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold text-[#5B7DB1]">Loại Widget</label>
+              <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+                <button onclick="setWidgetType('clock')" class="py-1.5 rounded-xl bg-sky-100 text-[#3B5998] border border-sky-200">Đồng hồ</button>
+                <button onclick="setWidgetType('weather')" class="py-1.5 rounded-xl bg-white text-[#5B7DB1] border border-sky-100 hover:bg-sky-50">Thời tiết</button>
+                <button onclick="setWidgetType('quote')" class="py-1.5 rounded-xl bg-white text-[#5B7DB1] border border-sky-100 hover:bg-sky-50">Daily Note</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold text-[#5B7DB1]">Nhân vật Chibi đính kèm</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="setSticker('st-cat')" class="puffy-card rounded-2xl p-1.5 flex flex-col items-center hover:border-sky-300">
+                  <div class="w-10 h-10 sticker-crop st-cat"></div>
+                  <span class="text-[10px] font-bold text-[#3B5998]">Mèo Mây</span>
+                </button>
+                <button onclick="setSticker('st-bunny')" class="puffy-card rounded-2xl p-1.5 flex flex-col items-center hover:border-pink-300">
+                  <div class="w-10 h-10 sticker-crop st-bunny"></div>
+                  <span class="text-[10px] font-bold text-[#3B5998]">Thỏ Cúc</span>
+                </button>
+                <button onclick="setSticker('st-duck')" class="puffy-card rounded-2xl p-1.5 flex flex-col items-center hover:border-amber-300">
+                  <div class="w-10 h-10 sticker-crop st-duck"></div>
+                  <span class="text-[10px] font-bold text-[#3B5998]">Vịt Tulip</span>
+                </button>
+                <button onclick="setSticker('st-bear')" class="puffy-card rounded-2xl p-1.5 flex flex-col items-center hover:border-sky-300">
+                  <div class="w-10 h-10 sticker-crop st-bear"></div>
+                  <span class="text-[10px] font-bold text-[#3B5998]">Gấu Sao</span>
+                </button>
+                <button onclick="setSticker('st-cloud')" class="puffy-card rounded-2xl p-1.5 flex flex-col items-center hover:border-sky-300">
+                  <div class="w-10 h-10 sticker-crop st-cloud"></div>
+                  <span class="text-[10px] font-bold text-[#3B5998]">Bé Mây</span>
+                </button>
+                <button onclick="setSticker('st-planet')" class="puffy-card rounded-2xl p-1.5 flex flex-col items-center hover:border-purple-300">
+                  <div class="w-10 h-10 sticker-crop st-planet"></div>
+                  <span class="text-[10px] font-bold text-[#3B5998]">Hành Tinh</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold text-[#5B7DB1]">Màu nền Pastel</label>
+              <div class="flex items-center gap-2.5">
+                <button onclick="setCardBg('rgba(255,253,248,0.88)')" class="w-7 h-7 rounded-full bg-[#FFFDF8] border-2 border-sky-300 shadow-sm"></button>
+                <button onclick="setCardBg('rgba(224,242,254,0.88)')" class="w-7 h-7 rounded-full bg-[#E0F2FE] border-2 border-white shadow-sm"></button>
+                <button onclick="setCardBg('rgba(252,231,243,0.88)')" class="w-7 h-7 rounded-full bg-[#FCE7F3] border-2 border-white shadow-sm"></button>
+                <button onclick="setCardBg('rgba(220,252,231,0.88)')" class="w-7 h-7 rounded-full bg-[#DCFCE7] border-2 border-white shadow-sm"></button>
+                <button onclick="setCardBg('rgba(254,249,195,0.88)')" class="w-7 h-7 rounded-full bg-[#FEF9C3] border-2 border-white shadow-sm"></button>
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-bold text-[#5B7DB1]">
+                <span>Bo góc (Corner Radius)</span>
+                <span id="radius-val">28dp</span>
+              </div>
+              <input type="range" min="12" max="40" value="28" oninput="setRadius(this.value)"
+                class="w-full accent-sky-500 cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-sky-100 flex items-center justify-between gap-2">
+            <button onclick="showToast('📦 Đã đóng gói sky_meadow_chibi.zip!')"
+              class="w-full py-2 rounded-2xl bg-pink-100 hover:bg-pink-200 text-pink-700 border border-pink-200 text-xs font-extrabold transition">
+              📦 Xuất Theme Pack (.zip)
+            </button>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(tab) {
+      ['widgets', 'icons', 'wallpaper', 'hyperos'].forEach(t => {
+        document.getElementById('view-' + t).classList.add('hidden');
+        const nav = document.getElementById('nav-' + t);
+        nav.className = "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold text-[#5B7DB1] hover:bg-white/70 transition";
+      });
+      document.getElementById('view-' + tab).classList.remove('hidden');
+      const activeNav = document.getElementById('nav-' + tab);
+      activeNav.className = "w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl text-xs font-bold bg-sky-100 text-[#3B5998] border-2 border-white shadow-sm transition";
+
+      const titles = {
+        widgets: "✨ Widget Studio — Xem trước trực tiếp",
+        icons: "🐾 Icon 1x1 Studio — Sequential Queue",
+        wallpaper: "🖼️ Wallpaper Safe-Zone (16:10 & 10:16)",
+        hyperos: "⚙️ Cấu hình HyperOS (Xiaomi Pad)"
+      };
+      document.getElementById('canvas-title').textContent = titles[tab];
+    }
+
+    function setWidgetType(type) {
+      const badge = document.getElementById('lw-badge');
+      const main = document.getElementById('lw-main');
+      const sub = document.getElementById('lw-sub');
+      if (type === 'weather') {
+        badge.textContent = "🌤️ MEADOW_HILLS";
+        main.textContent = "26°C";
+        sub.textContent = "Hà Nội • Nắng nhẹ & Gió mát";
+      } else if (type === 'quote') {
+        badge.textContent = "♡ LEAF_CORNERS";
+        main.textContent = "Good Day!";
+        sub.textContent = "Every day has something good ✨";
+      } else {
+        badge.textContent = "✦ CLOUDS_AND_SPARKLES";
+        main.textContent = "15:42";
+        sub.textContent = "Thứ 4 • 25 Tháng 11";
+      }
+      showToast('✨ Đã đổi loại Widget!');
+    }
+
+    function setSticker(cls) {
+      document.getElementById('lw-sticker').className = `w-16 h-16 sticker-crop ${cls}`;
+      showToast('🐾 Đã đổi sticker chibi!');
+    }
+
+    function setCardBg(bg) {
+      document.getElementById('live-widget-card').style.background = bg;
+    }
+
+    function setRadius(val) {
+      document.getElementById('live-widget-card').style.borderRadius = val + 'px';
+      document.getElementById('radius-val').textContent = val + 'dp';
+    }
+
+    function setCanvasRatio(mode) {
+      const bg = document.getElementById('canvas-bg');
+      const bL = document.getElementById('ratio-land');
+      const bP = document.getElementById('ratio-port');
+      if (mode === 'port') {
+        bg.src = './wallpaper_portrait.jpg';
+        bP.className = "px-2.5 py-1 rounded-full bg-sky-500 text-white";
+        bL.className = "px-2.5 py-1 rounded-full text-[#5B7DB1]";
+      } else {
+        bg.src = './wallpaper_landscape.jpg';
+        bL.className = "px-2.5 py-1 rounded-full bg-sky-500 text-white";
+        bP.className = "px-2.5 py-1 rounded-full text-[#5B7DB1]";
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+  </script>
+</body>
+</html>

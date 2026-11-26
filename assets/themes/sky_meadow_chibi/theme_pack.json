@@ -1,0 +1,128 @@
+{
+  "themeMoodId": "sky_meadow_chibi",
+  "displayName": "Bầu Trời Hoa Cỏ & Thú Chibi",
+  "version": 1,
+  "appIconRef": "assets/themes/sky_meadow_chibi/padcraft_app_icon.jpg",
+  "palette": {
+    "skyTopHex": "#5BA4E5",
+    "skyBottomHex": "#CBEFFF",
+    "meadowGreenHex": "#8CE08F",
+    "accentPinkHex": "#F48FB1",
+    "accentYellowHex": "#FFF59D",
+    "outlineBlueHex": "#4A6FA5"
+  },
+  "wallpapers": {
+    "landscapeRef": "assets/themes/sky_meadow_chibi/wallpaper_landscape.jpg",
+    "portraitRef": "assets/themes/sky_meadow_chibi/wallpaper_portrait.jpg"
+  },
+  "stickerSheetRef": "assets/themes/sky_meadow_chibi/stickers_sheet.jpg",
+  "widgets": [
+    {
+      "configId": "w_sky_clock",
+      "name": "Sky Cloud Clock",
+      "themeMoodId": "sky_meadow_chibi",
+      "bgColorHex": "#FFFFFDF8",
+      "bgGradientEndHex": "#FFE8F6FF",
+      "borderColorHex": "#FFFFFFFF",
+      "cornerRadiusDp": 28.0,
+      "decorPattern": "CLOUDS_AND_SPARKLES",
+      "spec": {
+        "type": "CLOCK_DIGITAL",
+        "use24Hour": true,
+        "showDate": true,
+        "builtInFontResName": "rounded",
+        "textColorHex": "#FF3B5998",
+        "fontScale": 1.0
+      }
+    },
+    {
+      "configId": "w_meadow_weather",
+      "name": "Meadow Breeze Weather",
+      "themeMoodId": "sky_meadow_chibi",
+      "bgColorHex": "#FFE0F2FE",
+      "bgGradientEndHex": "#FFECFDF5",
+      "borderColorHex": "#FFFFFFFF",
+      "cornerRadiusDp": 24.0,
+      "decorPattern": "MEADOW_HILLS",
+      "spec": {
+        "type": "WEATHER",
+        "cityName": "Hà Nội",
+        "lat": 21.0285,
+        "lon": 105.8542,
+        "textColorHex": "#FF0C4A6E"
+      }
+    },
+    {
+      "configId": "w_daily_quote",
+      "name": "Good Every Day Note",
+      "themeMoodId": "sky_meadow_chibi",
+      "bgColorHex": "#FFFFFDF7",
+      "bgGradientEndHex": "#FFFCE7F3",
+      "borderColorHex": "#FFFFFFFF",
+      "cornerRadiusDp": 24.0,
+      "decorPattern": "LEAF_CORNERS",
+      "spec": {
+        "type": "PHOTO_QUOTE",
+        "quoteText": "Every day may not be good, but there is something good in every day.",
+        "textColorHex": "#FF1E3A5F",
+        "textSizeSp": 14.0
+      }
+    }
+  ],
+  "icons": [
+    {
+      "iconId": "ic_notes",
+      "targetPackage": "com.miui.notes",
+      "displayLabel": "Ghi chú",
+      "style": "AUTO_FRAME",
+      "bgColorHex": "#FFE0F2FE",
+      "borderColorHex": "#FFFFFFFF",
+      "cornerRadiusDp": 18.0
+    },
+    {
+      "iconId": "ic_music",
+      "targetPackage": "com.miui.player",
+      "displayLabel": "Nhạc",
+      "style": "AUTO_FRAME",
+      "bgColorHex": "#FFFCE7F3",
+      "borderColorHex": "#FFFFFFFF",
+      "cornerRadiusDp": 18.0
+    },
+    {
+      "iconId": "ic_gallery",
+      "targetPackage": "com.miui.gallery",
+      "displayLabel": "Thư viện",
+      "style": "AUTO_FRAME",
+      "bgColorHex": "#FFFEF9C3",
+      "borderColorHex": "#FFFFFFFF",
+      "cornerRadiusDp": 18.0
+    },
+    {
+      "iconId": "ic_calendar",
+      "targetPackage": "com.android.calendar",
+      "displayLabel": "Lịch",
+      "style": "AUTO_FRAME",
+      "bgColorHex": "#FFDCFCE7",
+      "borderColorHex": "#FFFFFFFF",
+      "cornerRadiusDp": 18.0
+    },
+    {
+      "iconId": "ic_browser",
+      "targetPackage": "com.android.browser",
+      "displayLabel": "Trình duyệt",
+      "style": "AUTO_FRAME",
+      "bgColorHex": "#FFFFEDD5",
+      "borderColorHex": "#FFFFFFFF",
+      "cornerRadiusDp": 18.0
+    },
+    {
+      "iconId": "ic_draw",
+      "targetPackage": "com.miui.creation",
+      "displayLabel": "Vẽ Chibi",
+      "style": "AUTO_FRAME",
+      "bgColorHex": "#FFF3E8FF",
+      "borderColorHex": "#FFFFFFFF",
+      "cornerRadiusDp": 18.0
+    }
+  ]
+}
