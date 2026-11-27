@@ -3,6 +3,7 @@ package com.personal.padcraft.data.storage
 import com.personal.padcraft.data.model.CalendarBatterySpec
 import com.personal.padcraft.data.model.CustomIconConfig
 import com.personal.padcraft.data.model.PhotoQuoteSpec
+import com.personal.padcraft.data.model.PolaroidPhotoSpec
 import com.personal.padcraft.data.model.WeatherSpec
 import com.personal.padcraft.data.model.WidgetConfig
 import java.io.File
@@ -69,6 +70,7 @@ object AssetRef {
                 is PhotoQuoteSpec -> addIfManaged(spec.customFontPath)
                 is WeatherSpec -> addIfManaged(spec.customFontPath)
                 is CalendarBatterySpec -> addIfManaged(spec.customFontPath)
+                is PolaroidPhotoSpec -> addIfManaged(spec.photoRef)
                 else -> Unit
             }
         }

@@ -53,13 +53,12 @@ object HyperOsHelper {
     }
 
     private fun startWithFallback(context: Context, intent: Intent) {
+        // Call startActivity directly instead of gating on resolveActivity(), because on some
+        // Xiaomi Pad / HyperOS tablet builds SecurityCenter has no launcher icon and would be
+        // filtered out of PackageManager queries even when system_server can launch it.
         val ok = runCatching {
-            if (context.packageManager.resolveActivity(intent, 0) != null) {
-                context.startActivity(intent)
-                true
-            } else {
-                false
-            }
+            context.startActivity(intent)
+            true
         }.getOrDefault(false)
         if (!ok) {
             openAppDetailsFallback(context)

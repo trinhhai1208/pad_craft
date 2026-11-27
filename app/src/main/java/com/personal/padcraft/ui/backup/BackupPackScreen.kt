@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -53,7 +55,7 @@ fun BackupPackCenterPane(
             scope.launch(Dispatchers.IO) {
                 val msg = runCatching {
                     context.contentResolver.openOutputStream(uri)?.use { out ->
-                        ThemePackManager.exportToStream(context.filesDir, out)
+                        ThemePackManager.exportFromRepository(context.filesDir, app.repository, out)
                     } ?: error("Không mở được file xuất.")
                     "Đã xuất gói giao diện .zip thành công!"
                 }.getOrElse { "Lỗi xuất .zip: ${it.message}" }
@@ -92,6 +94,7 @@ fun BackupPackCenterPane(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {

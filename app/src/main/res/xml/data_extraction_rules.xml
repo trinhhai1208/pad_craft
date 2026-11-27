@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="." />
+        <exclude domain="file" path="configs/placed.json" />
+        <exclude domain="file" path="configs/weather_cache.json" />
+        <exclude domain="file" path="render_cache" />
+        <exclude domain="file" path="crash_log.txt" />
+    </device-transfer>
+</data-extraction-rules>

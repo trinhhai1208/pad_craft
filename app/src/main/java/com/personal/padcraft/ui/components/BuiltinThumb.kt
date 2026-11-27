@@ -1,6 +1,5 @@
 package com.personal.padcraft.ui.components
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,15 +17,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.personal.padcraft.domain.renderer.BuiltinAssets
+import com.personal.padcraft.domain.renderer.BuiltinDrawables
 
 /** Selectable thumbnail of a `builtin:` drawable (stickers, Sky Meadow icons). */
-@SuppressLint("DiscouragedApi")
 @Composable
 fun BuiltinThumb(
     name: String,
@@ -35,10 +32,7 @@ fun BuiltinThumb(
     onClick: () -> Unit,
     size: Dp = 64.dp
 ) {
-    val context = LocalContext.current
-    val resId = remember(name) {
-        BuiltinAssets.resolve(name)?.let { context.resources.getIdentifier(it, "drawable", context.packageName) } ?: 0
-    }
+    val resId = remember(name) { BuiltinDrawables.resIdOf(name) }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),

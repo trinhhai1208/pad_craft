@@ -4,7 +4,7 @@ package com.personal.padcraft.domain.renderer
  * Catalogue of drawables reachable through `builtin:<name>` refs (pure Kotlin, unit-testable).
  *
  * - Stickers & the "Sky Meadow" icon set are WebP cut from the design sheets in
- *   `assets/themes/sky_meadow_chibi/` by `tools/slice_theme_assets.py` (`res/drawable-nodpi/`).
+ *   `assets/themes/<theme>/` by `tools/slice_theme_assets.py` (`res/drawable-nodpi/`).
  * - Weather moods and corner badges are small VectorDrawables (`res/drawable/`).
  *
  * Only names listed here are ever resolved with `getIdentifier` (allow-list), and the string
@@ -12,15 +12,30 @@ package com.personal.padcraft.domain.renderer
  */
 object BuiltinAssets {
 
-    /** Chibi stickers for widget corners (`stickerRef`). */
-    val STICKERS: List<String> = listOf(
-        "chibi_bear_star",
-        "chibi_cat_cloud",
-        "chibi_bunny_daisy",
-        "chibi_cloud_hug",
-        "chibi_duckling_meadow",
-        "chibi_planet"
+    /**
+     * Chibi stickers for widget corners (`stickerRef`), grouped by built-in theme pack
+     * (`assets/themes/<themeMoodId>/stickers_sheet.jpg`, docs §6.1).
+     */
+    val STICKER_PACKS: Map<String, List<String>> = linkedMapOf(
+        "sky_meadow_chibi" to listOf(
+            "chibi_bear_star", "chibi_cat_cloud", "chibi_bunny_daisy",
+            "chibi_cloud_hug", "chibi_duckling_meadow", "chibi_planet"
+        ),
+        "strawberry_picnic" to listOf(
+            "picnic_bear_strawberry", "picnic_bunny_cake", "picnic_cloud_berry",
+            "picnic_milk_carton", "picnic_basket", "picnic_sun"
+        ),
+        "starry_dream" to listOf(
+            "starry_cat_star", "starry_sheep_cloud", "starry_moon",
+            "starry_cloud_sleepy", "starry_planet", "starry_star_jar"
+        ),
+        "sakura_breeze" to listOf(
+            "sakura_shiba", "sakura_cat_matcha", "sakura_mochi",
+            "sakura_cloud_petals", "sakura_teapot", "sakura_bird_branch"
+        )
     )
+
+    val STICKERS: List<String> = STICKER_PACKS.values.flatten()
 
     /** Mood stickers auto-picked by the Sky Mood Weather widget. */
     val WEATHER: List<String> = listOf("weather_sunny", "weather_cloudy", "weather_rainy", "weather_night")
@@ -31,7 +46,7 @@ object BuiltinAssets {
     /** Ready-made 1x1 icons (`CustomIconConfig.imageRef`), already framed -> use DIE_CUT_STICKER. */
     val ICON_SET: List<SkyIcon> = listOf(
         SkyIcon("icon_sky_phone", "Điện thoại", listOf("dialer", "phone", "contacts", "incallui")),
-        SkyIcon("icon_sky_messages", "Tin nhắn", listOf("mms", "messaging", "message", "sms", "zalo", "messenger")),
+        SkyIcon("icon_sky_messages", "Tin nhắn", listOf("mms", "messaging", "message", "sms", "messenger")),
         SkyIcon("icon_sky_camera", "Camera", listOf("camera")),
         SkyIcon("icon_sky_gallery", "Thư viện ảnh", listOf("gallery", "photos", "album")),
         SkyIcon("icon_sky_notes", "Ghi chú", listOf("notes", "note", "keep", "notion")),
@@ -46,6 +61,11 @@ object BuiltinAssets {
         SkyIcon("icon_sky_instagram", "Instagram", listOf("instagram")),
         SkyIcon("icon_sky_youtube", "YouTube", listOf("youtube")),
         SkyIcon("icon_sky_tiktok", "TikTok", listOf("tiktok", "musically", "aweme")),
+        SkyIcon("icon_sky_zalo", "Zalo", listOf("zing.zalo", "zalo")),
+        SkyIcon("icon_sky_threads", "Threads", listOf("barcelona", "threads")),
+        SkyIcon("icon_sky_google", "Google", listOf("googlequicksearchbox", "google")),
+        SkyIcon("icon_sky_netflix", "Netflix", listOf("netflix")),
+        SkyIcon("icon_sky_letter", "Thư tay", listOf("letter", "inbox")),
         SkyIcon("icon_sky_maps", "Bản đồ", listOf("maps", "map")),
         SkyIcon("icon_sky_mail", "Thư", listOf("gm", "gmail", "email", "mail", "outlook")),
         SkyIcon("icon_sky_paint", "Vẽ", listOf("creation", "paint", "draw", "sketch", "procreate")),

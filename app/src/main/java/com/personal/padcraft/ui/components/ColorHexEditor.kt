@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +60,11 @@ fun ColorHexEditor(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(label, style = MaterialTheme.typography.titleSmall)
+            Text(
+                label,
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f, fill = false)
+            )
             OutlinedTextField(
                 value = text,
                 onValueChange = { input ->
@@ -69,7 +73,7 @@ fun ColorHexEditor(
                 },
                 isError = ColorHexParser.parseOrNull(text) == null,
                 singleLine = true,
-                modifier = Modifier.width(150.dp)
+                modifier = Modifier.widthIn(min = 112.dp, max = 150.dp)
             )
         }
         Row(

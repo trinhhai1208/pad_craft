@@ -3,6 +3,12 @@ package com.personal.padcraft
 import com.personal.padcraft.data.model.AnalogClockSpec
 import com.personal.padcraft.data.model.CalendarBatteryMode
 import com.personal.padcraft.data.model.CalendarBatterySpec
+import com.personal.padcraft.data.model.ControlBubbleSpec
+import com.personal.padcraft.data.model.CountdownSpec
+import com.personal.padcraft.data.model.HabitCheckSpec
+import com.personal.padcraft.data.model.MusicMoodSpec
+import com.personal.padcraft.data.model.PolaroidPhotoSpec
+import com.personal.padcraft.data.model.WeekScheduleSpec
 import com.personal.padcraft.data.model.CustomIconConfig
 import com.personal.padcraft.data.model.DecorPattern
 import com.personal.padcraft.data.model.DigitalClockSpec
@@ -86,6 +92,32 @@ class ModelSerializationTest {
                     mode = CalendarBatteryMode.COMBINED,
                     customFontPath = "fonts/patrick.ttf"
                 )
+            ),
+            WidgetConfig(
+                configId = "w_countdown",
+                name = "Countdown",
+                spec = CountdownSpec(title = "Đà Lạt", targetEpochMillis = 1_800_000_000_000L)
+            ),
+            WidgetConfig(
+                configId = "w_habit",
+                name = "Water",
+                spec = HabitCheckSpec(habitTitle = "Uống nước", targetCount = 8, completedCount = 3, iconType = "water")
+            ),
+            WidgetConfig(configId = "w_week", name = "Week", spec = WeekScheduleSpec(highlightToday = false)),
+            WidgetConfig(
+                configId = "w_music",
+                name = "Music",
+                spec = MusicMoodSpec(trackTitle = "Sunny Day", artistSubtitle = "Lo-fi")
+            ),
+            WidgetConfig(
+                configId = "w_polaroid",
+                name = "Polaroid",
+                spec = PolaroidPhotoSpec(photoRef = "media/photo_1.webp", captionText = "♡")
+            ),
+            WidgetConfig(
+                configId = "w_bubbles",
+                name = "Bubbles",
+                spec = ControlBubbleSpec(toggles = listOf("wifi", "night"), bubbleTintHex = "#FFEDE9FE")
             )
         )
 
@@ -98,6 +130,9 @@ class ModelSerializationTest {
         assertTrue(encoded.contains("\"type\":\"PHOTO_QUOTE\""))
         assertTrue(encoded.contains("\"type\":\"WEATHER\""))
         assertTrue(encoded.contains("\"type\":\"CALENDAR_BATTERY\""))
+        for (type in listOf("COUNTDOWN", "HABIT_CHECK", "WEEK_SCHEDULE", "MUSIC_MOOD", "POLAROID_PHOTO", "CONTROL_BUBBLE")) {
+            assertTrue(type, encoded.contains("\"type\":\"$type\""))
+        }
 
         val decoded = json.decodeFromString(
             VersionedList.serializer(WidgetConfig.serializer()),

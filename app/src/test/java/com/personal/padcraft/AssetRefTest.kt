@@ -71,6 +71,11 @@ class AssetRefTest {
                 configId = "w4",
                 name = "Cal",
                 spec = CalendarBatterySpec(customFontPath = "fonts/cal.ttf")
+            ),
+            WidgetConfig(
+                configId = "w5",
+                name = "Polaroid",
+                spec = com.personal.padcraft.data.model.PolaroidPhotoSpec(photoRef = "media/photo_1.webp")
             )
         )
         val icons = listOf(
@@ -98,6 +103,7 @@ class AssetRefTest {
                 "fonts/quote.ttf",
                 "fonts/weather.otf",
                 "fonts/cal.ttf",
+                "media/photo_1.webp",
                 "media/icon_1.png",
                 "media/badge_custom.webp"
             ),

@@ -192,6 +192,45 @@ classDiagram
         +String accentColorHex
     }
 
+    class CountdownSpec {
+        +String title
+        +Long targetEpochMillis
+        +String textColorHex
+        +String accentColorHex
+    }
+
+    class HabitCheckSpec {
+        +String habitTitle
+        +Int targetCount
+        +Int completedCount
+        +String iconType
+        +String textColorHex
+    }
+
+    class WeekScheduleSpec {
+        +Boolean highlightToday
+        +String accentColorHex
+        +String textColorHex
+    }
+
+    class MusicMoodSpec {
+        +String trackTitle
+        +String artistSubtitle
+        +String vinylColorHex
+        +String textColorHex
+    }
+
+    class PolaroidPhotoSpec {
+        +String? photoRef
+        +String captionText
+        +String textColorHex
+    }
+
+    class ControlBubbleSpec {
+        +List~String~ toggles
+        +String bubbleTintHex
+    }
+
     class IconStyle {
         <<enumeration>>
         AUTO_FRAME
@@ -286,6 +325,12 @@ classDiagram
     WidgetSpec <|.. PhotoQuoteSpec
     WidgetSpec <|.. WeatherSpec
     WidgetSpec <|.. CalendarBatterySpec
+    WidgetSpec <|.. CountdownSpec
+    WidgetSpec <|.. HabitCheckSpec
+    WidgetSpec <|.. WeekScheduleSpec
+    WidgetSpec <|.. MusicMoodSpec
+    WidgetSpec <|.. PolaroidPhotoSpec
+    WidgetSpec <|.. ControlBubbleSpec
     CalendarBatterySpec --> CalendarBatteryMode
     CustomIconConfig --> IconStyle
     PlacedWidget --> PlacedKind
@@ -491,7 +536,13 @@ Ngoài `TextClock`/`AnalogClock` tự chạy và `BootReceiver` (`BOOT_COMPLETED
 Mỗi file là một object có `schemaVersion` ở gốc để migrate về sau: `{ "schemaVersion": 1, "items": [ ... ] }`. Bộ đọc/ghi dùng chung cấu hình **`Json { ignoreUnknownKeys = true; coerceInputValues = true; encodeDefaults = true }`** (bỏ qua trường lạ từ bản mới hơn, tự ép enum lạ về giá trị mặc định, và luôn ghi đầy đủ các trường có default như `schemaVersion = 1` hay `decorPattern = NONE`). Các ví dụ dưới đây chỉ in phần `items`.
 
 **`widgets.json`** (Đa hình theo trường `"type"` của `kotlinx.serialization`, mã màu Hex `#AARRGGBB` dễ đọc — alpha nằm luôn trong mã màu):
-> Mỗi subclass của `WidgetSpec` **bắt buộc** gắn `@SerialName("CLOCK_DIGITAL")`, `@SerialName("CLOCK_ANALOG")`, `@SerialName("PHOTO_QUOTE")`, `@SerialName("WEATHER")`, `@SerialName("CALENDAR_BATTERY")` để giá trị `"type"` ổn định, không phụ thuộc tên class/package khi refactor. Các enum (`DecorPattern`, `CalendarBatteryMode`, `IconStyle`) cũng gắn `@SerialName` và khai báo giá trị mặc định trong data class để `coerceInputValues = true` hoạt động. `stickerRef` / `imageRef` / `cornerBadgeRef` theo quy ước `builtin:` / `media/` ở mục 4.
+> Mỗi subclass của `WidgetSpec` **bắt buộc** gắn `@SerialName("CLOCK_DIGITAL")`, `@SerialName("CLOCK_ANALOG")`, `@SerialName("PHOTO_QUOTE")`, `@SerialName("WEATHER")`, `@SerialName("CALENDAR_BATTERY")`, `@SerialName("COUNTDOWN")`, `@SerialName("HABIT_CHECK")`, `@SerialName("WEEK_SCHEDULE")`, `@SerialName("MUSIC_MOOD")`, `@SerialName("POLAROID_PHOTO")`, `@SerialName("CONTROL_BUBBLE")` để giá trị `"type"` ổn định, không phụ thuộc tên class/package khi refactor. Các enum (`DecorPattern`, `CalendarBatteryMode`, `IconStyle`) cũng gắn `@SerialName` và khai báo giá trị mặc định trong data class để `coerceInputValues = true` hoạt động. `stickerRef` / `imageRef` / `cornerBadgeRef` theo quy ước `builtin:` / `media/` ở mục 4.
+
+### 6.1. Bộ 4 Theme Mẫu Tích hợp Sẵn (`assets/themes/`)
+* **`sky_meadow_chibi`** (*Bầu Trời Hoa Cỏ & Thú Chibi*): Hình nền ngang/dọc, bộ 24 icon ứng dụng, bộ 6 sticker, icon app `padcraft_app_icon.jpg` và `theme_pack.json`.
+* **`strawberry_picnic`** (*Dã Ngoại Dâu Tây & Bánh Ngọt*): Hình nền ngang, bộ 6 sticker gấu/thỏ picnic dâu tây và `theme_pack.json`.
+* **`starry_dream`** (*Đêm Sao Mộng Mơ & Mây Ngủ*): Hình nền ngang, bộ 6 sticker mèo/cừu/trăng sao và `theme_pack.json`.
+* **`sakura_breeze`** (*Gió Hoa Anh Đào & Mèo Trà Sữa*): Hình nền ngang, bộ 6 sticker Shiba/mèo matcha/hoa anh đào và `theme_pack.json`.
 ```json
 [
   {

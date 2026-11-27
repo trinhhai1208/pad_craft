@@ -1,6 +1,5 @@
 package com.personal.padcraft.ui.studio.icon
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,6 +49,7 @@ import com.personal.padcraft.domain.renderer.AutoIconMatcher
 import com.personal.padcraft.domain.renderer.AutoIconMatcher.MatchSource
 import com.personal.padcraft.domain.renderer.AutoIconMatcher.MatchedSkyIconItem
 import com.personal.padcraft.domain.renderer.BuiltinAssets
+import com.personal.padcraft.domain.renderer.BuiltinDrawables
 import com.personal.padcraft.system.widget.BatchPinCoordinator
 
 enum class IconStudioMode {
@@ -77,7 +76,7 @@ fun IconStudioModeHeader(
             FilterChip(
                 selected = mode == IconStudioMode.AUTO_PACK,
                 onClick = { onModeChange(IconStudioMode.AUTO_PACK) },
-                label = { Text("Bộ 24 Icon Tự Ghép") }
+                label = { Text("Bộ ${BuiltinAssets.ICON_SET.size} Icon Tự Ghép") }
             )
             FilterChip(
                 selected = mode == IconStudioMode.CUSTOM_SINGLE,
@@ -507,15 +506,9 @@ fun AutoMatchInspectorPane(
     }
 }
 
-@SuppressLint("DiscouragedApi")
 @Composable
 fun SkyDrawableThumb(name: String, size: Dp) {
-    val context = LocalContext.current
-    val resId = remember(name) {
-        BuiltinAssets.resolve(name)?.let {
-            context.resources.getIdentifier(it, "drawable", context.packageName)
-        } ?: 0
-    }
+    val resId = remember(name) { BuiltinDrawables.resIdOf(name) }
     if (resId != 0) {
         Image(
             painter = painterResource(resId),

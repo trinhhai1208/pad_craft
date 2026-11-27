@@ -60,6 +60,15 @@ import androidx.compose.ui.res.painterResource
 import com.personal.padcraft.data.model.AnalogClockSpec
 import com.personal.padcraft.data.model.CalendarBatteryMode
 import com.personal.padcraft.data.model.CalendarBatterySpec
+import com.personal.padcraft.data.model.ControlBubbleSpec
+import com.personal.padcraft.data.model.CountdownSpec
+import com.personal.padcraft.data.model.HabitCheckSpec
+import com.personal.padcraft.data.model.MusicMoodSpec
+import com.personal.padcraft.data.model.PolaroidPhotoSpec
+import com.personal.padcraft.data.model.WeekScheduleSpec
+import com.personal.padcraft.domain.renderer.ExtraWidgetMath
+import java.text.SimpleDateFormat
+import java.util.Locale
 import com.personal.padcraft.data.model.DecorPattern
 import com.personal.padcraft.data.model.DigitalClockSpec
 import com.personal.padcraft.data.model.PhotoQuoteSpec
@@ -82,6 +91,7 @@ import com.personal.padcraft.domain.renderer.BuiltinAssets
 import com.personal.padcraft.domain.renderer.BuiltinClockFonts
 import com.personal.padcraft.ui.components.BuiltinThumb
 import com.personal.padcraft.ui.components.ColorHexEditor
+import com.personal.padcraft.ui.components.ThemeBackdrops
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -91,6 +101,7 @@ import java.util.UUID
 @Composable
 fun WidgetStudioCenterPane(
     selected: WidgetConfig?,
+    backdropThemeId: String = ThemeBackdrops.DEFAULT_ID,
     isLandscapePreview: Boolean,
     onToggleOrientation: (Boolean) -> Unit,
     previewBitmap: Bitmap?,
@@ -140,23 +151,22 @@ fun WidgetStudioCenterPane(
                 .background(Color(0xFFBCE3FA)),
             contentAlignment = Alignment.Center
         ) {
-            // Live Canvas backdrop = the designed Sky Meadow home-screen wallpaper (16:10 / 10:16).
+            // Live Canvas backdrop = the chosen theme's home-screen wallpaper (16:10 / 10:16).
             Image(
-                painter = painterResource(
-                    if (isLandscapePreview) R.drawable.wallpaper_sky_meadow_land else R.drawable.wallpaper_sky_meadow_port
-                ),
+                painter = painterResource(ThemeBackdrops.byId(backdropThemeId).resFor(isLandscapePreview)),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.matchParentSize()
             )
             if (previewBitmap != null) {
-                val aspect = if (isLandscapePreview) 2f else 1.55f
+                // Same ratio as the default 3 x 2 widget (WidgetSizeResolver DEFAULT_* dp).
+                val aspect = if (isLandscapePreview) 1.5f else 1.25f
                 Image(
                     bitmap = previewBitmap.asImageBitmap(),
                     contentDescription = "Widget Live Preview",
                     modifier = Modifier
                         .padding(24.dp)
-                        .fillMaxWidth(if (isLandscapePreview) 0.85f else 0.65f)
+                        .fillMaxWidth(if (isLandscapePreview) 0.6f else 0.5f)
                         .aspectRatio(aspect)
                         .clip(RoundedCornerShape((selected?.cornerRadiusDp ?: 26f).dp))
                 )
@@ -258,6 +268,20 @@ fun WidgetStudioInspectorPane(
         }
     }
 
+    val polaroidPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        val spec = selected?.spec as? PolaroidPhotoSpec
+        if (uri != null && selected != null && spec != null) {
+            scope.launch(Dispatchers.IO) {
+                val ref = app.assetStore.importWidgetBackground(context.contentResolver, uri)
+                withContext(Dispatchers.Main) {
+                    onUpdateSelected(selected.copy(spec = spec.copy(photoRef = ref), updatedAt = System.currentTimeMillis()))
+                }
+            }
+        }
+    }
+
     var weatherStatus by remember(selected?.configId) { mutableStateOf<String?>(null) }
 
     var cityQuery by remember(selected?.configId) {
@@ -326,6 +350,51 @@ fun WidgetStudioInspectorPane(
                     },
                     label = { Text(label) }
                 )
+            }
+        }
+
+        // Theme & background (guide §3): one tap sets the card colors of the theme and, through the
+        // template's themeMoodId, the Live Canvas background.
+        Text("Chủ đề & Background", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            ThemeBackdrops.all.forEach { theme ->
+                val isCurrent = selected.themeMoodId == theme.themeId
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .width(112.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .border(
+                            width = if (isCurrent) 3.dp else 1.dp,
+                            color = if (isCurrent) MaterialTheme.colorScheme.primary else Color(0x33000000),
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                        .clickable {
+                            ThemePresets.moods.firstOrNull { it.id == theme.themeId }?.let { mood ->
+                                onUpdateSelected(applyMood(selected, mood))
+                            }
+                        }
+                        .padding(6.dp)
+                ) {
+                    Image(
+                        painter = painterResource(theme.landscapeRes),
+                        contentDescription = theme.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 10f)
+                            .clip(RoundedCornerShape(10.dp))
+                    )
+                    Text(
+                        text = theme.title,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
         }
 
@@ -426,6 +495,22 @@ fun WidgetStudioInspectorPane(
         }
 
         Text("Sticker Chibi", style = MaterialTheme.typography.titleSmall)
+        val stickerHint = when (val s = selected.spec) {
+            is ControlBubbleSpec -> "Widget Bong bóng dùng toàn bộ mặt thẻ cho nút chạm nên không hiển thị sticker."
+            is PolaroidPhotoSpec -> "Khi chưa chọn ảnh riêng, sticker bên dưới sẽ hiển thị ngay trong khung ảnh Polaroid."
+            is CalendarBatterySpec -> if (s.mode == CalendarBatteryMode.COMBINED) {
+                "Chế độ COMBINED tự ẩn sticker để đủ chỗ cho Lịch + Pin (chuyển sang CALENDAR hoặc BATTERY để hiện sticker)."
+            } else null
+            is AnalogClockSpec -> "Đồng hồ kim chỉ hiện sticker góc khi widget ở khung Ngang rộng."
+            else -> null
+        }
+        if (stickerHint != null) {
+            Text(
+                text = stickerHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         Row(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -435,22 +520,35 @@ fun WidgetStudioInspectorPane(
                 onClick = { onUpdateSelected(selected.copy(stickerRef = null, updatedAt = System.currentTimeMillis())) },
                 label = { Text("Không") }
             )
-            BuiltinAssets.STICKERS.forEach { name ->
-                val ref = "builtin:$name"
-                BuiltinThumb(
-                    name = name,
-                    label = STICKER_LABELS[name] ?: name.removePrefix("chibi_"),
-                    selected = selected.stickerRef == ref,
-                    onClick = { onUpdateSelected(selected.copy(stickerRef = ref, updatedAt = System.currentTimeMillis())) },
-                    size = 52.dp
-                )
-            }
             OutlinedButton(
                 onClick = {
                     stickerPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
             ) {
                 Text("Import PNG")
+            }
+        }
+        // One row per built-in theme pack (docs §6.1).
+        BuiltinAssets.STICKER_PACKS.forEach { (packId, names) ->
+            Text(
+                ThemePresets.moods.firstOrNull { it.id == packId }?.title ?: packId,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                names.forEach { name ->
+                    val ref = "builtin:$name"
+                    BuiltinThumb(
+                        name = name,
+                        label = STICKER_LABELS[name] ?: name.substringAfter('_'),
+                        selected = selected.stickerRef == ref,
+                        onClick = { onUpdateSelected(selected.copy(stickerRef = ref, updatedAt = System.currentTimeMillis())) },
+                        size = 52.dp
+                    )
+                }
             }
         }
 
@@ -484,7 +582,7 @@ fun WidgetStudioInspectorPane(
                         }
                     )
                 }
-                Text("Cỡ chữ: ${String.format("%.2f", spec.fontScale)}x")
+                Text("Cỡ chữ: ${String.format(Locale.US, "%.2f", spec.fontScale)}x")
                 Slider(
                     value = spec.fontScale,
                     onValueChange = {
@@ -622,11 +720,256 @@ fun WidgetStudioInspectorPane(
                     Text(if (spec.customFontPath == null) "Nạp font .ttf / .otf" else "Đổi font (${spec.customFontPath})")
                 }
             }
+
+            is CountdownSpec -> CountdownControls(selected, spec, onUpdateSelected)
+
+            is HabitCheckSpec -> {
+                OutlinedTextField(
+                    value = spec.habitTitle,
+                    onValueChange = { onUpdateSelected(selected.copy(spec = spec.copy(habitTitle = it))) },
+                    label = { Text("Tên thói quen") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text("Biểu tượng", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ExtraWidgetMath.HABIT_ICONS.forEach { icon ->
+                        FilterChip(
+                            selected = spec.iconType == icon,
+                            onClick = { onUpdateSelected(selected.copy(spec = spec.copy(iconType = icon))) },
+                            label = { Text(HABIT_ICON_LABELS[icon] ?: icon) }
+                        )
+                    }
+                }
+                val target = ExtraWidgetMath.clampTarget(spec.targetCount)
+                Text("Mục tiêu mỗi ngày: $target")
+                Slider(
+                    value = target.toFloat(),
+                    onValueChange = {
+                        val t = it.toInt().coerceIn(1, ExtraWidgetMath.MAX_HABIT_TARGET)
+                        onUpdateSelected(selected.copy(spec = spec.copy(targetCount = t, completedCount = spec.completedCount.coerceAtMost(t))))
+                    },
+                    valueRange = 1f..ExtraWidgetMath.MAX_HABIT_TARGET.toFloat(),
+                    steps = ExtraWidgetMath.MAX_HABIT_TARGET - 2
+                )
+                val lastChangedAt = if (spec.lastTickAt > 0L) spec.lastTickAt else selected.updatedAt
+                val today = ExtraWidgetMath.effectiveHabitCount(
+                    spec.completedCount, target, lastChangedAt, System.currentTimeMillis()
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("Hôm nay: $today/$target", modifier = Modifier.weight(1f))
+                    OutlinedButton(onClick = {
+                        val now = System.currentTimeMillis()
+                        onUpdateSelected(
+                            selected.copy(
+                                spec = spec.copy(completedCount = 0, lastTickAt = now),
+                                updatedAt = now
+                            )
+                        )
+                    }) { Text("Đặt lại") }
+                    Button(onClick = {
+                        val now = System.currentTimeMillis()
+                        onUpdateSelected(
+                            selected.copy(
+                                spec = spec.copy(
+                                    completedCount = ExtraWidgetMath.nextHabitCount(today, target),
+                                    lastTickAt = now
+                                ),
+                                updatedAt = now
+                            )
+                        )
+                    }) { Text("+1") }
+                }
+                Text(
+                    "Trên màn hình chính: chạm góc ＋ để +1. Số đếm tự về 0 khi sang ngày mới.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            is WeekScheduleSpec -> {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Tô màu ngày hôm nay")
+                    Switch(
+                        checked = spec.highlightToday,
+                        onCheckedChange = { onUpdateSelected(selected.copy(spec = spec.copy(highlightToday = it))) }
+                    )
+                }
+            }
+
+            is MusicMoodSpec -> {
+                OutlinedTextField(
+                    value = spec.trackTitle,
+                    onValueChange = { onUpdateSelected(selected.copy(spec = spec.copy(trackTitle = it))) },
+                    label = { Text("Tên bài hát") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = spec.artistSubtitle,
+                    onValueChange = { onUpdateSelected(selected.copy(spec = spec.copy(artistSubtitle = it))) },
+                    label = { Text("Nghệ sĩ / mô tả") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            is PolaroidPhotoSpec -> {
+                OutlinedTextField(
+                    value = spec.captionText,
+                    onValueChange = { onUpdateSelected(selected.copy(spec = spec.copy(captionText = it))) },
+                    label = { Text("Chú thích") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        polaroidPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }) {
+                        Text(if (spec.photoRef == null) "Chọn ảnh" else "Đổi ảnh")
+                    }
+                    if (spec.photoRef != null) {
+                        OutlinedButton(onClick = {
+                            onUpdateSelected(selected.copy(spec = spec.copy(photoRef = null), updatedAt = System.currentTimeMillis()))
+                        }) { Text("Dùng sticker") }
+                    }
+                }
+                Text(
+                    "Chưa chọn ảnh thì khung hiển thị Sticker Chibi đã chọn ở trên.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            is ControlBubbleSpec -> {
+                Text(
+                    "Bong bóng (tối đa ${ExtraWidgetMath.MAX_BUBBLES}, chạm để mở Cài đặt)",
+                    style = MaterialTheme.typography.titleSmall
+                )
+                val current = ExtraWidgetMath.bubbles(spec.toggles)
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ExtraWidgetMath.BUBBLE_KEYS.forEach { key ->
+                        val on = key in current
+                        FilterChip(
+                            selected = on,
+                            enabled = on || current.size < ExtraWidgetMath.MAX_BUBBLES,
+                            onClick = {
+                                val next = if (on) current - key else current + key
+                                if (next.isNotEmpty()) {
+                                    onUpdateSelected(selected.copy(spec = spec.copy(toggles = next), updatedAt = System.currentTimeMillis()))
+                                }
+                            },
+                            label = { Text(BUBBLE_LABELS[key] ?: key) }
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
+@Composable
+private fun CountdownControls(
+    selected: WidgetConfig,
+    spec: CountdownSpec,
+    onUpdateSelected: (WidgetConfig) -> Unit
+) {
+    val fmt = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).apply { isLenient = false } }
+    var dateText by remember(selected.configId, spec.targetEpochMillis) {
+        mutableStateOf(if (spec.targetEpochMillis > 0L) fmt.format(java.util.Date(spec.targetEpochMillis)) else "")
+    }
+    var dateError by remember(selected.configId) { mutableStateOf(false) }
+    OutlinedTextField(
+        value = spec.title,
+        onValueChange = { onUpdateSelected(selected.copy(spec = spec.copy(title = it))) },
+        label = { Text("Sự kiện") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    OutlinedTextField(
+        value = dateText,
+        onValueChange = { text ->
+            dateText = text
+            val parsed = if (text.length == 10) runCatching { fmt.parse(text) }.getOrNull() else null
+            dateError = text.isNotEmpty() && parsed == null
+            if (parsed != null) {
+                onUpdateSelected(
+                    selected.copy(spec = spec.copy(targetEpochMillis = parsed.time), updatedAt = System.currentTimeMillis())
+                )
+            }
+        },
+        label = { Text("Ngày (dd/MM/yyyy)") },
+        isError = dateError,
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(7L to "+1 tuần", 30L to "+1 tháng", 100L to "+100 ngày").forEach { (days, label) ->
+            OutlinedButton(onClick = {
+                onUpdateSelected(
+                    selected.copy(
+                        spec = spec.copy(targetEpochMillis = ExtraWidgetMath.startOfDayIn(days)),
+                        updatedAt = System.currentTimeMillis()
+                    )
+                )
+            }) { Text(label) }
+        }
+    }
+    if (spec.targetEpochMillis > 0L) {
+        val days = ExtraWidgetMath.daysUntil(System.currentTimeMillis(), spec.targetEpochMillis)
+        Text(
+            ExtraWidgetMath.countdownHeadline(days),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+private val HABIT_ICON_LABELS = mapOf(
+    "water" to "💧 Nước",
+    "star" to "⭐ Sao",
+    "heart" to "💗 Tim",
+    "leaf" to "🍃 Lá"
+)
+
+private val BUBBLE_LABELS = mapOf(
+    "wifi" to "Wi-Fi",
+    "bluetooth" to "Bluetooth",
+    "sound" to "Âm lượng",
+    "brightness" to "Độ sáng",
+    "night" to "Chế độ đêm",
+    "internet" to "Internet"
+)
+
 private val STICKER_LABELS = mapOf(
+    "picnic_bear_strawberry" to "Gấu ôm dâu",
+    "picnic_bunny_cake" to "Thỏ ăn bánh",
+    "picnic_cloud_berry" to "Mây dâu tây",
+    "picnic_milk_carton" to "Sữa dâu",
+    "picnic_basket" to "Giỏ picnic",
+    "picnic_sun" to "Mặt trời",
+    "starry_cat_star" to "Mèo ngủ",
+    "starry_sheep_cloud" to "Cừu trên mây",
+    "starry_moon" to "Trăng cười",
+    "starry_cloud_sleepy" to "Mây buồn ngủ",
+    "starry_planet" to "Hành tinh tím",
+    "starry_star_jar" to "Lọ sao",
+    "sakura_shiba" to "Shiba hoa",
+    "sakura_cat_matcha" to "Mèo matcha",
+    "sakura_mochi" to "Bánh mochi",
+    "sakura_cloud_petals" to "Mây cánh hoa",
+    "sakura_teapot" to "Ấm trà",
+    "sakura_bird_branch" to "Chim cành đào",
     "chibi_bear_star" to "Gấu ôm sao",
     "chibi_cat_cloud" to "Mèo trên mây",
     "chibi_bunny_daisy" to "Thỏ cầm hoa",
@@ -640,7 +983,13 @@ private val WIDGET_TYPES: List<Pair<String, () -> WidgetSpec>> = listOf(
     "Đồng hồ kim" to { AnalogClockSpec() },
     "Quote" to { PhotoQuoteSpec() },
     "Thời tiết" to { WeatherSpec() },
-    "Lịch & Pin" to { CalendarBatterySpec() }
+    "Lịch & Pin" to { CalendarBatterySpec() },
+    "Đếm ngược" to { CountdownSpec(targetEpochMillis = ExtraWidgetMath.startOfDayIn(14)) },
+    "Thói quen" to { HabitCheckSpec() },
+    "Tuần này" to { WeekScheduleSpec() },
+    "Nhạc mood" to { MusicMoodSpec() },
+    "Polaroid" to { PolaroidPhotoSpec() },
+    "Bong bóng" to { ControlBubbleSpec() }
 )
 
 /** Switches the widget type while keeping the template's text/accent colors. */
@@ -659,6 +1008,21 @@ internal fun switchSpecType(old: WidgetSpec, target: WidgetSpec): WidgetSpec {
             textColorHex = text ?: target.textColorHex,
             accentColorHex = accent ?: target.accentColorHex
         )
+        is CountdownSpec -> target.copy(
+            textColorHex = text ?: target.textColorHex,
+            accentColorHex = accent ?: target.accentColorHex
+        )
+        is HabitCheckSpec -> target.copy(textColorHex = text ?: target.textColorHex)
+        is WeekScheduleSpec -> target.copy(
+            textColorHex = text ?: target.textColorHex,
+            accentColorHex = accent ?: target.accentColorHex
+        )
+        is MusicMoodSpec -> target.copy(
+            textColorHex = text ?: target.textColorHex,
+            vinylColorHex = accent ?: target.vinylColorHex
+        )
+        is PolaroidPhotoSpec -> target.copy(textColorHex = text ?: target.textColorHex)
+        is ControlBubbleSpec -> target
     }
 }
 
@@ -668,11 +1032,20 @@ private fun specTextColor(spec: WidgetSpec): String? = when (spec) {
     is PhotoQuoteSpec -> spec.textColorHex
     is WeatherSpec -> spec.textColorHex
     is CalendarBatterySpec -> spec.textColorHex
+    is CountdownSpec -> spec.textColorHex
+    is HabitCheckSpec -> spec.textColorHex
+    is WeekScheduleSpec -> spec.textColorHex
+    is MusicMoodSpec -> spec.textColorHex
+    is PolaroidPhotoSpec -> spec.textColorHex
+    is ControlBubbleSpec -> null
 }
 
 private fun specAccentColor(spec: WidgetSpec): String? = when (spec) {
     is AnalogClockSpec -> spec.accentColorHex
     is CalendarBatterySpec -> spec.accentColorHex
+    is CountdownSpec -> spec.accentColorHex
+    is WeekScheduleSpec -> spec.accentColorHex
+    is MusicMoodSpec -> spec.vinylColorHex
     else -> null
 }
 
@@ -698,17 +1071,29 @@ private fun SpecColorEditors(selected: WidgetConfig, onUpdateSelected: (WidgetCo
             ColorHexEditor("Màu chữ", spec.textColorHex, { push(spec.copy(textColorHex = it)) }, resetKey = selected.configId)
             ColorHexEditor("Điểm nhấn", spec.accentColorHex, { push(spec.copy(accentColorHex = it)) }, resetKey = selected.configId)
         }
+        is CountdownSpec -> {
+            ColorHexEditor("Màu chữ", spec.textColorHex, { push(spec.copy(textColorHex = it)) }, resetKey = selected.configId)
+            ColorHexEditor("Điểm nhấn", spec.accentColorHex, { push(spec.copy(accentColorHex = it)) }, resetKey = selected.configId)
+        }
+        is HabitCheckSpec ->
+            ColorHexEditor("Màu chữ", spec.textColorHex, { push(spec.copy(textColorHex = it)) }, resetKey = selected.configId)
+        is WeekScheduleSpec -> {
+            ColorHexEditor("Màu chữ", spec.textColorHex, { push(spec.copy(textColorHex = it)) }, resetKey = selected.configId)
+            ColorHexEditor("Ngày hôm nay", spec.accentColorHex, { push(spec.copy(accentColorHex = it)) }, resetKey = selected.configId)
+        }
+        is MusicMoodSpec -> {
+            ColorHexEditor("Màu chữ", spec.textColorHex, { push(spec.copy(textColorHex = it)) }, resetKey = selected.configId)
+            ColorHexEditor("Đĩa vinyl", spec.vinylColorHex, { push(spec.copy(vinylColorHex = it)) }, resetKey = selected.configId)
+        }
+        is PolaroidPhotoSpec ->
+            ColorHexEditor("Màu chú thích", spec.textColorHex, { push(spec.copy(textColorHex = it)) }, resetKey = selected.configId)
+        is ControlBubbleSpec ->
+            ColorHexEditor("Màu bong bóng", spec.bubbleTintHex, { push(spec.copy(bubbleTintHex = it)) }, resetKey = selected.configId)
     }
 }
 
 private fun applyMood(config: WidgetConfig, mood: ThemeMoodPreset): WidgetConfig {
-    val updatedSpec = when (val s = config.spec) {
-        is DigitalClockSpec -> s.copy(textColorHex = mood.textHex)
-        is AnalogClockSpec -> s.copy(handColorHex = mood.textHex, accentColorHex = mood.accentHex)
-        is PhotoQuoteSpec -> s.copy(textColorHex = mood.textHex)
-        is WeatherSpec -> s.copy(textColorHex = mood.textHex)
-        is CalendarBatterySpec -> s.copy(textColorHex = mood.textHex, accentColorHex = mood.accentHex)
-    }
+    val updatedSpec = ThemePresets.recolor(config.spec, mood)
     return config.copy(
         themeMoodId = mood.id,
         bgColorHex = mood.bgStartHex,

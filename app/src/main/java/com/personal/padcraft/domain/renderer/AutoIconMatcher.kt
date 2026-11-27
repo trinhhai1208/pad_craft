@@ -64,12 +64,12 @@ object AutoIconMatcher {
         "icon_sky_messages" to MatchRule(
             priorityPackages = listOf(
                 "com.facebook.orca",
-                "com.zing.zalo",
                 "com.google.android.apps.messaging",
                 "com.android.mms",
                 "org.telegram.messenger"
             ),
-            labelOrTokenKeywords = listOf("messenger", "zalo", "tin nhắn", "messages", "messaging", "mms")
+            excludedPackages = setOf("com.zing.zalo"), // has its own icon_sky_zalo
+            labelOrTokenKeywords = listOf("messenger", "tin nhắn", "messages", "messaging", "mms")
         ),
         "icon_sky_camera" to MatchRule(
             priorityPackages = listOf(
@@ -199,6 +199,25 @@ object AutoIconMatcher {
             ),
             labelOrTokenKeywords = listOf("tiktok", "musically")
         ),
+        "icon_sky_zalo" to MatchRule(
+            priorityPackages = listOf("com.zing.zalo"),
+            labelOrTokenKeywords = listOf("zalo")
+        ),
+        "icon_sky_threads" to MatchRule(
+            priorityPackages = listOf("com.instagram.barcelona"),
+            labelOrTokenKeywords = listOf("threads")
+        ),
+        "icon_sky_google" to MatchRule(
+            priorityPackages = listOf("com.google.android.googlequicksearchbox"),
+            // not the bare "google" token: it would hit every com.google.* app (Photos, Maps...)
+            labelOrTokenKeywords = listOf("googlequicksearchbox")
+        ),
+        "icon_sky_netflix" to MatchRule(
+            priorityPackages = listOf("com.netflix.mediaclient"),
+            labelOrTokenKeywords = listOf("netflix")
+        ),
+        // icon_sky_letter: a second mail look with no auto rule (icon_sky_mail already takes the
+        // mail app); users pick its target app by hand.
         "icon_sky_maps" to MatchRule(
             priorityPackages = listOf(
                 "com.google.android.apps.maps",

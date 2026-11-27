@@ -82,7 +82,23 @@ class IconWidgetProvider : AppWidgetProvider() {
             val manager = AppWidgetManager.getInstance(context)
             val placed = app.repository.getPlacedWidget(appWidgetId)
             val iconConfig = placed?.let { app.repository.getIconConfig(it.targetId) }
-                ?: return
+            if (iconConfig == null) {
+                val fallbackCfg = CustomIconConfig(
+                    iconId = "missing_$appWidgetId",
+                    targetPackage = context.packageName,
+                    displayLabel = "PadCraft"
+                )
+                val studioPi = PendingIntent.getActivity(
+                    context,
+                    appWidgetId,
+                    Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                val rv = IconBitmapRenderer.buildIconRemoteViews(context, appWidgetId, fallbackCfg, studioPi)
+                manager.updateAppWidget(appWidgetId, rv)
+                PushedWidgetTracker.markPushed(appWidgetId)
+                return
+            }
             val launchPi = createTargetLaunchPendingIntent(context, appWidgetId, iconConfig)
             val rv = IconBitmapRenderer.buildIconRemoteViews(context, appWidgetId, iconConfig, launchPi)
             manager.updateAppWidget(appWidgetId, rv)
@@ -129,12 +145,16 @@ class IconWidgetProvider : AppWidgetProvider() {
 
             val resolvedIntent = when {
                 actionIntent != null && pm.resolveActivity(actionIntent, 0) != null -> actionIntent
-                actionIntent != null -> Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS)
-                    .takeIf { pm.resolveActivity(it, 0) != null }
-                    ?.apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
-                    ?: Intent(android.provider.Settings.ACTION_SETTINGS).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
+                actionIntent != null && config.targetAction == android.provider.Settings.ACTION_NIGHT_DISPLAY_SETTINGS ->
+                    Intent(android.provider.Settings.ACTION_DISPLAY_SETTINGS)
+                        .takeIf { pm.resolveActivity(it, 0) != null }
+                        ?.apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
+                        ?: Intent(android.provider.Settings.ACTION_SETTINGS).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                        }
+                actionIntent != null -> Intent(android.provider.Settings.ACTION_SETTINGS).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                }
                 explicitIntent != null && pm.resolveActivity(explicitIntent, 0) != null -> explicitIntent
                 else -> pm.getLaunchIntentForPackage(config.targetPackage)?.apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED

@@ -316,9 +316,12 @@ fun WallpaperStudioInspectorPane(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Hình nền Sky Meadow thiết kế sẵn", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text("Hình nền theo chủ đề", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         val context = LocalContext.current
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             SKY_MEADOW_WALLPAPERS.forEach { preset ->
                 val uri = remember(preset.resId) {
                     Uri.parse("android.resource://${context.packageName}/${preset.resId}")
@@ -410,13 +413,13 @@ fun WallpaperStudioInspectorPane(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(
-                    onClick = { onResetFraming(1.0f, 0f, if (pickedUri.toString().endsWith("${R.drawable.wallpaper_sky_meadow_land}")) 1f else 0f) },
+                    onClick = { onResetFraming(1.0f, 0f, presetOffsetYFor(pickedUri)) },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Vừa khít 100%")
                 }
                 OutlinedButton(
-                    onClick = { onResetFraming(0.93f, 0f, if (pickedUri.toString().endsWith("${R.drawable.wallpaper_sky_meadow_land}")) 1f else 0f) },
+                    onClick = { onResetFraming(0.93f, 0f, presetOffsetYFor(pickedUri)) },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Trừ hao HyperOS (93%)")
@@ -441,7 +444,10 @@ private data class SkyMeadowPreset(
     val defaultOffsetY: Float
 )
 
-/** Designed wallpapers bundled in res/drawable-nodpi (from assets/themes/sky_meadow_chibi). */
+/**
+ * Designed wallpapers bundled in res/drawable-nodpi: Sky Meadow landscape + portrait, then the
+ * landscape art of the other 3 built-in themes (assets/themes/<id>/wallpaper_landscape.jpg).
+ */
 private val SKY_MEADOW_WALLPAPERS = listOf(
     SkyMeadowPreset(
         resId = R.drawable.wallpaper_sky_meadow_land,
@@ -454,5 +460,30 @@ private val SKY_MEADOW_WALLPAPERS = listOf(
         label = "Dọc Full",
         defaultFrameMode = WallpaperFrameMode.PORTRAIT,
         defaultOffsetY = 0f
+    ),
+    // Ground/picnic scene sits at the bottom of these arts too: anchor it like Sky Meadow.
+    SkyMeadowPreset(
+        resId = R.drawable.wallpaper_strawberry_picnic_land,
+        label = "Dâu Tây",
+        defaultFrameMode = WallpaperFrameMode.LANDSCAPE,
+        defaultOffsetY = 1f
+    ),
+    SkyMeadowPreset(
+        resId = R.drawable.wallpaper_starry_dream_land,
+        label = "Đêm Sao",
+        defaultFrameMode = WallpaperFrameMode.LANDSCAPE,
+        defaultOffsetY = 1f
+    ),
+    SkyMeadowPreset(
+        resId = R.drawable.wallpaper_sakura_breeze_land,
+        label = "Anh Đào",
+        defaultFrameMode = WallpaperFrameMode.LANDSCAPE,
+        defaultOffsetY = 1f
     )
 )
+
+/** "Reset framing" keeps a bundled preset's own vertical anchor; picked photos stay centered. */
+private fun presetOffsetYFor(uri: Uri?): Float {
+    val s = uri?.toString() ?: return 0f
+    return SKY_MEADOW_WALLPAPERS.firstOrNull { s.endsWith("/${it.resId}") }?.defaultOffsetY ?: 0f
+}

@@ -50,8 +50,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.personal.padcraft.ui.components.ThemeBackdrops
 import com.personal.padcraft.PadCraftApp
 import com.personal.padcraft.R
 import androidx.compose.ui.layout.ContentScale
@@ -70,6 +73,7 @@ import com.personal.padcraft.data.model.CustomIconConfig
 import com.personal.padcraft.data.model.IconStyle
 import com.personal.padcraft.data.model.PlacedKind
 import com.personal.padcraft.data.model.PlacedWidget
+import com.personal.padcraft.data.storage.ColorHexParser
 import com.personal.padcraft.domain.renderer.BotanicalDecorationDrawer
 import com.personal.padcraft.domain.renderer.IconBitmapRenderer
 import com.personal.padcraft.system.widget.BatchPinCoordinator
@@ -98,6 +102,7 @@ fun IconStudioCenterPane(
     mode: IconStudioMode = IconStudioMode.CUSTOM_SINGLE,
     onModeChange: (IconStudioMode) -> Unit = {},
     selectedIcon: CustomIconConfig?,
+    backdropThemeId: String = ThemeBackdrops.DEFAULT_ID,
     placedCountForSelected: Int = 0,
     statusMessage: String? = null,
     onSinglePinClick: () -> Unit,
@@ -148,12 +153,11 @@ fun IconStudioCenterPane(
             contentAlignment = Alignment.Center
         ) {
             Image(
-                // Follow how the Pad is held: landscape or portrait Sky Meadow wallpaper.
+                // Follow how the Pad is held: landscape or portrait wallpaper of the chosen theme.
                 painter = painterResource(
-                    if (LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT)
-                        R.drawable.wallpaper_sky_meadow_port
-                    else
-                        R.drawable.wallpaper_sky_meadow_land
+                    ThemeBackdrops.byId(backdropThemeId).resFor(
+                        LocalConfiguration.current.orientation != Configuration.ORIENTATION_PORTRAIT
+                    )
                 ),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
@@ -178,10 +182,18 @@ fun IconStudioCenterPane(
                     )
                 }
                 if (selectedIcon?.showLabel == true) {
+                    val labelArgb = ColorHexParser.parse(selectedIcon.labelColorHex, 0xFF3B4D6B.toInt())
                     Text(
                         text = selectedIcon.displayLabel,
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
+                        color = Color(labelArgb),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            shadow = if (selectedIcon.style == IconStyle.DIE_CUT_STICKER) {
+                                Shadow(color = Color(0x88000000), offset = Offset(0f, 1.5f), blurRadius = 3f)
+                            } else {
+                                Shadow(color = Color(0x88FFFFFF), offset = Offset(0f, 1f), blurRadius = 3f)
+                            }
+                        ),
                         modifier = Modifier.padding(top = 6.dp)
                     )
                 }
@@ -313,11 +325,11 @@ fun IconStudioInspectorPane(
         )
 
         val filtered = remember(installedApps, search) {
-            if (search.isBlank()) installedApps.take(25)
+            if (search.isBlank()) installedApps
             else installedApps.filter {
                 it.label.contains(search, ignoreCase = true) ||
                     it.packageName.contains(search, ignoreCase = true)
-            }.take(25)
+            }
         }
 
         Column(

@@ -14,6 +14,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.BatteryManager
+import android.provider.Settings
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -24,6 +25,12 @@ import com.personal.padcraft.R
 import com.personal.padcraft.data.model.AnalogClockSpec
 import com.personal.padcraft.data.model.CalendarBatteryMode
 import com.personal.padcraft.data.model.CalendarBatterySpec
+import com.personal.padcraft.data.model.ControlBubbleSpec
+import com.personal.padcraft.data.model.CountdownSpec
+import com.personal.padcraft.data.model.HabitCheckSpec
+import com.personal.padcraft.data.model.MusicMoodSpec
+import com.personal.padcraft.data.model.PolaroidPhotoSpec
+import com.personal.padcraft.data.model.WeekScheduleSpec
 import com.personal.padcraft.data.model.DigitalClockSpec
 import com.personal.padcraft.data.model.PhotoQuoteSpec
 import com.personal.padcraft.data.model.PlacedWidget
@@ -135,6 +142,13 @@ object WidgetBitmapRenderer {
         spec is CalendarBatterySpec &&
             (spec.mode == CalendarBatteryMode.BATTERY || spec.mode == CalendarBatteryMode.COMBINED)
 
+    /** Widgets whose content changes when the date changes (redrawn by DayChangeReceiver at midnight). */
+    fun needsDailyRefresh(spec: WidgetSpec): Boolean = when (spec) {
+        is CalendarBatterySpec -> spec.mode == CalendarBatteryMode.CALENDAR || spec.mode == CalendarBatteryMode.COMBINED
+        is CountdownSpec, is WeekScheduleSpec, is HabitCheckSpec -> true
+        else -> false
+    }
+
     private fun buildSingleOrientationViews(
         context: Context,
         config: WidgetConfig,
@@ -198,13 +212,45 @@ object WidgetBitmapRenderer {
                 }
             }
 
+            is ControlBubbleSpec -> {
+                val keys = ExtraWidgetMath.bubbles(spec.toggles)
+                // Same 2 x 2 / single-row choice as ExtraWidgetDrawer, so hotspots sit on the bubbles.
+                val layout = if (ExtraWidgetDrawer.bubblesUseGrid(widthPx, heightPx, keys.size)) {
+                    R.layout.widget_bubbles_grid
+                } else {
+                    R.layout.widget_bubbles
+                }
+                RemoteViews(context.packageName, layout).apply {
+                    applyRoundedOutline(config, clickPi)
+                    setImageViewUri(R.id.widget_bg, bgUri)
+                    BUBBLE_HOTSPOTS.forEachIndexed { i, viewId ->
+                        val key = keys.getOrNull(i)
+                        if (key == null) {
+                            setViewVisibility(viewId, View.GONE)
+                        } else {
+                            setViewVisibility(viewId, View.VISIBLE)
+                            setOnClickPendingIntent(viewId, createBubblePendingIntent(context, appWidgetId, i, key))
+                        }
+                    }
+                }
+            }
+
             else -> {
                 RemoteViews(context.packageName, R.layout.widget_canvas).apply {
                     applyRoundedOutline(config, clickPi)
                     setImageViewUri(R.id.widget_bg, bgUri)
-                    if (needsPeriodicRefresh(spec)) {
+                    if (spec is HabitCheckSpec) {
+                        // Same top-right corner hotspot, used as "+1" for the habit counter.
+                        setViewVisibility(R.id.refresh_hotspot, View.VISIBLE)
+                        setContentDescription(R.id.refresh_hotspot, context.getString(R.string.widget_habit_tick))
+                        setOnClickPendingIntent(
+                            R.id.refresh_hotspot,
+                            createRefreshPendingIntent(context, appWidgetId, PadCraftWidgetProvider.ACTION_HABIT_TICK)
+                        )
+                    } else if (needsPeriodicRefresh(spec)) {
                         // Corner hotspot: tap to re-read BatteryManager immediately.
                         setViewVisibility(R.id.refresh_hotspot, View.VISIBLE)
+                        setContentDescription(R.id.refresh_hotspot, context.getString(R.string.widget_refresh_battery))
                         setOnClickPendingIntent(R.id.refresh_hotspot, createRefreshPendingIntent(context, appWidgetId))
                     } else {
                         setViewVisibility(R.id.refresh_hotspot, View.GONE)
@@ -235,8 +281,14 @@ object WidgetBitmapRenderer {
             CalendarBatteryMode.BATTERY -> WidgetLayoutPlanner.Kind.BATTERY
             CalendarBatteryMode.COMBINED -> WidgetLayoutPlanner.Kind.COMBINED
         }
+        // Week pills behave like the calendar: an optional sticker sits in the header row.
+        is WeekScheduleSpec -> WidgetLayoutPlanner.Kind.CALENDAR
         else -> WidgetLayoutPlanner.Kind.TEXT
     }
+
+    /** Polaroid shows the sticker inside its photo slot; bubbles span the whole card (hotspots). */
+    private fun usesStickerOverlay(spec: WidgetSpec): Boolean =
+        spec !is PolaroidPhotoSpec && spec !is ControlBubbleSpec
 
     /** Sticker shown on the card (weather falls back to its mood sticker). */
     private fun effectiveStickerRef(config: WidgetConfig, weatherEntry: WeatherEntry?): String? =
@@ -245,7 +297,7 @@ object WidgetBitmapRenderer {
     private fun planFor(config: WidgetConfig, w: Int, h: Int, weatherEntry: WeatherEntry?): WidgetLayoutPlanner.Plan =
         WidgetLayoutPlanner.plan(
             layoutKind(config.spec), w, h,
-            hasSticker = !effectiveStickerRef(config, weatherEntry).isNullOrBlank()
+            hasSticker = usesStickerOverlay(config.spec) && !effectiveStickerRef(config, weatherEntry).isNullOrBlank()
         )
 
     private fun RemoteViews.applyRoundedOutline(config: WidgetConfig, clickPi: PendingIntent) {
@@ -267,9 +319,39 @@ object WidgetBitmapRenderer {
         )
     }
 
-    private fun createRefreshPendingIntent(context: Context, appWidgetId: Int): PendingIntent {
+    /** Opens the system Settings page / panel for a Control Bubble key, with safe HyperOS fallbacks. */
+    private fun createBubblePendingIntent(context: Context, appWidgetId: Int, index: Int, key: String): PendingIntent {
+        val (primaryAction, fallbackAction) = when (key) {
+            "wifi" -> Settings.Panel.ACTION_WIFI to Settings.ACTION_WIFI_SETTINGS
+            "internet" -> Settings.Panel.ACTION_INTERNET_CONNECTIVITY to Settings.ACTION_WIRELESS_SETTINGS
+            "sound" -> Settings.Panel.ACTION_VOLUME to Settings.ACTION_SOUND_SETTINGS
+            "bluetooth" -> Settings.ACTION_BLUETOOTH_SETTINGS to Settings.ACTION_SETTINGS
+            "night" -> Settings.ACTION_NIGHT_DISPLAY_SETTINGS to Settings.ACTION_DISPLAY_SETTINGS
+            else -> Settings.ACTION_DISPLAY_SETTINGS to Settings.ACTION_SETTINGS
+        }
+        val pm = context.packageManager
+        val intent = Intent(primaryAction).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .takeIf { pm.resolveActivity(it, 0) != null }
+            ?: Intent(fallbackAction).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .takeIf { pm.resolveActivity(it, 0) != null }
+            ?: Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return PendingIntent.getActivity(
+            context,
+            appWidgetId * 8 + index + 1,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private val BUBBLE_HOTSPOTS = intArrayOf(R.id.bubble_0, R.id.bubble_1, R.id.bubble_2, R.id.bubble_3)
+
+    private fun createRefreshPendingIntent(
+        context: Context,
+        appWidgetId: Int,
+        actionName: String = PadCraftWidgetProvider.ACTION_REFRESH
+    ): PendingIntent {
         val intent = Intent(context, PadCraftWidgetProvider::class.java).apply {
-            action = PadCraftWidgetProvider.ACTION_REFRESH
+            action = actionName
             component = ComponentName(context, PadCraftWidgetProvider::class.java)
             putExtra(android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
         }
@@ -311,13 +393,19 @@ object WidgetBitmapRenderer {
         // 2. Canvas/Path botanical pattern, tinted with the template's accent (stars, moon...)
         BotanicalDecorationDrawer.drawDecorPattern(canvas, widthPx, heightPx, config.decorPattern, accentHexOf(config))
 
+        // 2b. Hand-drawn dashed inner border for the extended (gallery-style) widgets.
+        doodleInkOf(config.spec)?.let { ink ->
+            ExtraWidgetDrawer.drawDoodleFrame(canvas, widthPx, heightPx, density, config.cornerRadiusDp, ColorHexParser.parse(ink, 0xFF64748B.toInt()))
+        }
+
         // 3. Sticker, placed by WidgetLayoutPlanner so it never covers the text content
         val plan = planFor(config, widthPx, heightPx, weatherEntry)
         val stickerRef = effectiveStickerRef(config, weatherEntry)
-        plan.sticker?.let { b ->
+        if (usesStickerOverlay(config.spec)) plan.sticker?.let { b ->
             BotanicalDecorationDrawer.drawSticker(context, canvas, stickerRef, RectF(b.left, b.top, b.right, b.bottom))
         }
         val insets = plan.contentInsets
+        val outlineRadiusPx = config.cornerRadiusDp * density
 
         // 4. Spec content (inside the box the sticker leaves free)
         when (val spec = config.spec) {
@@ -328,8 +416,18 @@ object WidgetBitmapRenderer {
                 drawAnalogClockPreview(canvas, widthPx, heightPx, density, spec)
             }
             is PhotoQuoteSpec -> drawPhotoQuote(context, canvas, widthPx, heightPx, density, spec, insets)
-            is WeatherSpec -> drawWeather(context, canvas, widthPx, heightPx, density, spec, weatherEntry, insets)
-            is CalendarBatterySpec -> drawCalendarBattery(context, canvas, widthPx, heightPx, density, spec, insets)
+            is WeatherSpec -> drawWeather(context, canvas, widthPx, heightPx, density, outlineRadiusPx, spec, weatherEntry, insets)
+            is CalendarBatterySpec -> drawCalendarBattery(context, canvas, widthPx, heightPx, density, outlineRadiusPx, spec, insets)
+            is CountdownSpec -> ExtraWidgetDrawer.drawCountdown(canvas, widthPx, heightPx, density, outlineRadiusPx, spec, insets)
+            is HabitCheckSpec -> {
+                val habitUpdatedAt = if (spec.lastTickAt > 0L) spec.lastTickAt else config.updatedAt
+                ExtraWidgetDrawer.drawHabitCheck(canvas, widthPx, heightPx, density, outlineRadiusPx, spec, habitUpdatedAt, insets)
+            }
+            is WeekScheduleSpec -> ExtraWidgetDrawer.drawWeekSchedule(canvas, widthPx, heightPx, density, outlineRadiusPx, spec, insets)
+            is MusicMoodSpec -> ExtraWidgetDrawer.drawMusicMood(canvas, widthPx, heightPx, density, spec, insets)
+            is PolaroidPhotoSpec ->
+                ExtraWidgetDrawer.drawPolaroid(context, canvas, widthPx, heightPx, density, spec, config.stickerRef)
+            is ControlBubbleSpec -> ExtraWidgetDrawer.drawControlBubbles(canvas, widthPx, heightPx, density, spec)
         }
 
         // 5. Visible cue for the transparent 56dp tap-to-refresh hotspot (battery widgets)
@@ -337,10 +435,12 @@ object WidgetBitmapRenderer {
             val spec = config.spec as CalendarBatterySpec
             drawRefreshGlyph(canvas, widthPx, density, ColorHexParser.parse(spec.textColorHex, 0xFF3E5641.toInt()))
         }
+        (config.spec as? HabitCheckSpec)?.let { spec ->
+            ExtraWidgetDrawer.drawPlusGlyph(canvas, widthPx, density, ColorHexParser.parse(spec.textColorHex, 0xFF3B5998.toInt()))
+        }
 
         // 6. Inset sticker white border aligned with clipToOutline
         val strokePx = 1.75f * density
-        val outlineRadiusPx = config.cornerRadiusDp * density
         BotanicalDecorationDrawer.drawInsetBorder(
             canvas, widthPx, heightPx, config.borderColorHex, strokePx, outlineRadiusPx
         )
@@ -378,9 +478,22 @@ object WidgetBitmapRenderer {
         canvas.drawPath(head, stroke)
     }
 
+    /** Ink of the doodle border (null = no border: classic widgets and the Polaroid frame). */
+    private fun doodleInkOf(spec: WidgetSpec): String? = when (spec) {
+        is CountdownSpec -> spec.textColorHex
+        is HabitCheckSpec -> spec.textColorHex
+        is WeekScheduleSpec -> spec.textColorHex
+        is MusicMoodSpec -> spec.textColorHex
+        is ControlBubbleSpec -> "#FF64748B"
+        else -> null
+    }
+
     private fun accentHexOf(config: WidgetConfig): String = when (val s = config.spec) {
         is AnalogClockSpec -> s.accentColorHex
         is CalendarBatterySpec -> s.accentColorHex
+        is CountdownSpec -> s.accentColorHex
+        is WeekScheduleSpec -> s.accentColorHex
+        is MusicMoodSpec -> s.vinylColorHex
         else -> "#FFFFEAA7"
     }
 
@@ -514,11 +627,14 @@ object WidgetBitmapRenderer {
         w: Int,
         h: Int,
         density: Float,
+        outlineRadiusPx: Float,
         spec: WeatherSpec,
         entry: WeatherEntry?,
         insets: WidgetLayoutPlanner.Box
     ) {
-        val pad = min(w, h) * 0.10f
+        val padY = min(w, h) * 0.10f
+        // Keep left-aligned text safely clear of large rounded corner arcs on short 4x1 cards.
+        val padX = maxOf(padY, outlineRadiusPx * 0.44f)
         val color = ColorHexParser.parse(spec.textColorHex, 0xFF0C4A6E.toInt())
         val typeface = loadTypeface(context, spec.customFontPath)
 
@@ -544,9 +660,9 @@ object WidgetBitmapRenderer {
         val updated = entry?.let { updatedLabel(it.updatedAt) }
 
         // Fit the 3-4 line block into the box the sticker leaves free (scale all lines together).
-        val boxW = (w - insets.left - insets.right - pad * 2f).coerceAtLeast(16f)
-        val boxH = (h - insets.top - insets.bottom - pad * 2f).coerceAtLeast(16f)
-        val blockH = tempPaint.textSize + cityPaint.textSize * 1.4f + subPaint.textSize * (if (updated != null) 2.9f else 1.5f)
+        val boxW = (w - insets.left - insets.right - padX * 2f).coerceAtLeast(16f)
+        val boxH = (h - insets.top - insets.bottom - padY * 2f).coerceAtLeast(16f)
+        val blockH = tempPaint.textSize + cityPaint.textSize * 1.4f + subPaint.textSize * (if (updated != null) 2.9f else 1.5f) + subPaint.descent()
         val widest = maxOf(
             tempPaint.measureText(tempText), cityPaint.measureText(spec.cityName),
             subPaint.measureText(status), updated?.let { subPaint.measureText(it) } ?: 0f
@@ -556,16 +672,16 @@ object WidgetBitmapRenderer {
             tempPaint.textSize *= scale; cityPaint.textSize *= scale; subPaint.textSize *= scale
         }
 
-        val x = pad + insets.left
-        val y1 = pad + insets.top + tempPaint.textSize
+        val x = padX + insets.left
+        val y1 = padY + insets.top + tempPaint.textSize * 0.92f
         canvas.drawText(tempText, x, y1, tempPaint)
-        val yCity = y1 + cityPaint.textSize * 1.4f
+        val yCity = y1 + cityPaint.textSize * 1.38f
         canvas.drawText(spec.cityName, x, yCity, cityPaint)
-        val yStatus = yCity + subPaint.textSize * 1.5f
+        val yStatus = yCity + subPaint.textSize * 1.45f
         canvas.drawText(status, x, yStatus, subPaint)
         // Offline-first: always show when the cached reading was taken.
         if (updated != null) {
-            canvas.drawText(updated, x, yStatus + subPaint.textSize * 1.4f, subPaint)
+            canvas.drawText(updated, x, yStatus + subPaint.textSize * 1.35f, subPaint)
         }
     }
 
@@ -584,19 +700,21 @@ object WidgetBitmapRenderer {
         w: Int,
         h: Int,
         density: Float,
+        outlineRadiusPx: Float,
         spec: CalendarBatterySpec,
         insets: WidgetLayoutPlanner.Box
     ) {
         val pad = min(w, h) * 0.09f
+        val padX = maxOf(pad, outlineRadiusPx * 0.40f)
         val textColor = ColorHexParser.parse(spec.textColorHex, 0xFF3E5641.toInt())
         val accentColor = ColorHexParser.parse(spec.accentColorHex, 0xFF8CE08F.toInt())
         val typeface = loadTypeface(context, spec.customFontPath)
         val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager
         val pct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 } ?: 0
 
-        val content = RectF(pad, pad, w - pad, h - pad)
+        val content = RectF(padX, pad, w - padX, h - pad)
         // The ↻ refresh hotspot sits in the top-right corner for battery modes.
-        val refreshReserve = WidgetLayoutPlanner.refreshReservePx(density) - pad
+        val refreshReserve = (WidgetLayoutPlanner.refreshReservePx(density) - pad).coerceAtLeast(0f)
         when (spec.mode) {
             CalendarBatteryMode.CALENDAR ->
                 drawMonthCalendar(canvas, content, density, textColor, accentColor, typeface, titleReserveRight = insets.right)
@@ -815,6 +933,7 @@ object WidgetBitmapRenderer {
         if (!customFontPath.isNullOrBlank()) {
             val file = AssetRef.toFontFile(context.filesDir, customFontPath)
             if (file != null && file.exists()) {
+                if (typefaceCache.size >= 16) typefaceCache.clear()
                 return typefaceCache.getOrPut(file.absolutePath) {
                     runCatching { Typeface.createFromFile(file) }.getOrDefault(Typeface.DEFAULT)
                 }
@@ -824,7 +943,7 @@ object WidgetBitmapRenderer {
     }
 
     /** Decodes a background image subsampled to roughly the target size (keeps goAsync renders fast). */
-    private fun decodeSampled(path: String, targetW: Int, targetH: Int): Bitmap? {
+    internal fun decodeSampled(path: String, targetW: Int, targetH: Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
@@ -835,7 +954,7 @@ object WidgetBitmapRenderer {
         return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
     }
 
-    private fun drawCenterCropBitmap(canvas: Canvas, bmp: Bitmap, dstW: Int, dstH: Int) {
+    internal fun drawCenterCropBitmap(canvas: Canvas, bmp: Bitmap, dstW: Int, dstH: Int) {
         val scale = kotlin.math.max(dstW.toFloat() / bmp.width, dstH.toFloat() / bmp.height)
         val scaledW = bmp.width * scale
         val scaledH = bmp.height * scale

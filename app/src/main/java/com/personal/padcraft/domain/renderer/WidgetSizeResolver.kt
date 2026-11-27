@@ -18,9 +18,10 @@ data class DualOrientationDp(
  */
 object WidgetSizeResolver {
 
-    const val DEFAULT_LAND_W_DP = 320
+    // 3 x 2 cells (padcraft_widget_info.xml), also the Studio Live Preview size.
+    const val DEFAULT_LAND_W_DP = 240
     const val DEFAULT_LAND_H_DP = 160
-    const val DEFAULT_PORT_W_DP = 260
+    const val DEFAULT_PORT_W_DP = 200
     const val DEFAULT_PORT_H_DP = 160
 
     fun resolveDp(

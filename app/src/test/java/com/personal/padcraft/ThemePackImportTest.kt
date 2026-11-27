@@ -155,12 +155,37 @@ class ThemePackImportTest {
 
     @Test
     fun unknownBuiltinStickerIsDroppedOnImport() {
-        val w = widget("w").copy(stickerRef = "builtin:not_in_this_app")
-        val ok = widget("ok").copy(stickerRef = "builtin:chibi_cat_cloud")
+        val w = widget("w").copy(stickerRef = "builtin:not_in_this_app", bgImagePath = "media/../evil.webp")
+        val ok = widget("ok").copy(stickerRef = "builtin:chibi_cat_cloud", bgImagePath = "media/valid_bg.webp")
         import(packWith(listOf(w, ok)), replaceAll = false)
         val byId = runBlocking { repo.getWidgetConfigs() }.associateBy { it.configId }
         assertNull(byId.getValue("w").stickerRef)
+        assertNull(byId.getValue("w").bgImagePath)
         assertEquals("builtin:chibi_cat_cloud", byId.getValue("ok").stickerRef)
+        assertEquals("media/valid_bg.webp", byId.getValue("ok").bgImagePath)
+    }
+
+    @Test
+    fun rejectsUnrelatedZipSoReplaceAllNeverWipesTemplates() {
+        runBlocking { repo.saveWidgetConfig(widget("precious")) }
+        val unrelatedZip = zip(mapOf("readme.txt" to "hello"))
+        val res = runCatching { import(unrelatedZip, replaceAll = true) }
+        assertTrue(res.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(listOf("precious"), runBlocking { repo.getWidgetConfigs() }.map { it.configId })
+    }
+
+    @Test
+    fun rejectsCorruptWidgetsJsonInsteadOfTreatingAsEmpty() {
+        runBlocking { repo.saveWidgetConfig(widget("precious")) }
+        val corruptZip = zip(
+            mapOf(
+                "manifest.json" to json.encodeToString(ThemeManifest.serializer(), ThemeManifest(1, 1L)),
+                "configs/widgets.json" to "{not valid json"
+            )
+        )
+        val res = runCatching { import(corruptZip, replaceAll = true) }
+        assertTrue(res.exceptionOrNull() is IllegalArgumentException)
+        assertEquals(listOf("precious"), runBlocking { repo.getWidgetConfigs() }.map { it.configId })
     }
 }
 

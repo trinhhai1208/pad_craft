@@ -130,8 +130,7 @@ object BotanicalDecorationDrawer {
     ) {
         if (stickerRef.isNullOrBlank()) return
         if (AssetRef.isBuiltin(stickerRef)) {
-            val name = BuiltinAssets.resolve(AssetRef.builtinName(stickerRef)) ?: return
-            val resId = context.resources.getIdentifier(name, "drawable", context.packageName)
+            val resId = BuiltinDrawables.resIdOf(AssetRef.builtinName(stickerRef))
             if (resId == 0) return
             val drawable = ContextCompat.getDrawable(context, resId) ?: return
             // Hand-drawn WebP stickers are not square: fit inside bounds keeping aspect ratio.

@@ -1,0 +1,16 @@
+{
+  "themeMoodId": "starry_dream",
+  "displayName": "Đêm Sao Mộng Mơ & Mây Ngủ",
+  "version": 1,
+  "palette": {
+    "skyTopHex": "#6B7FD7",
+    "skyBottomHex": "#C7D2FE",
+    "cloudHex": "#EDE9FE",
+    "accentYellowHex": "#FDE68A",
+    "outlineInkHex": "#3730A3"
+  },
+  "wallpapers": {
+    "landscapeRef": "assets/themes/starry_dream/wallpaper_landscape.jpg"
+  },
+  "stickerSheetRef": "assets/themes/starry_dream/stickers_sheet.jpg"
+}

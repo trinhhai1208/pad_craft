@@ -3,11 +3,18 @@ package com.personal.padcraft.domain.renderer
 import com.personal.padcraft.data.model.AnalogClockSpec
 import com.personal.padcraft.data.model.CalendarBatteryMode
 import com.personal.padcraft.data.model.CalendarBatterySpec
+import com.personal.padcraft.data.model.ControlBubbleSpec
+import com.personal.padcraft.data.model.CountdownSpec
+import com.personal.padcraft.data.model.HabitCheckSpec
+import com.personal.padcraft.data.model.MusicMoodSpec
+import com.personal.padcraft.data.model.PolaroidPhotoSpec
+import com.personal.padcraft.data.model.WeekScheduleSpec
 import com.personal.padcraft.data.model.DecorPattern
 import com.personal.padcraft.data.model.DigitalClockSpec
 import com.personal.padcraft.data.model.PhotoQuoteSpec
 import com.personal.padcraft.data.model.WeatherSpec
 import com.personal.padcraft.data.model.WidgetConfig
+import com.personal.padcraft.data.model.WidgetSpec
 
 data class ThemeMoodPreset(
     val id: String,
@@ -56,6 +63,44 @@ object ThemePresets {
             borderHex = "#99FFEAA7",
             textHex = "#FFFFF9E6",
             accentHex = "#FFFFEAA7"
+        ),
+        // The 4 built-in theme packs (assets/themes/<id>/theme_pack.json, docs §6.1): card colors
+        // match each pack's wallpaper, ink/accent come from themes_gallery.html.
+        ThemeMoodPreset(
+            id = "sky_meadow_chibi",
+            title = "Bầu Trời Hoa Cỏ",
+            bgStartHex = "#FFFFFDF8",
+            bgEndHex = "#FFE8F6FF",
+            borderHex = "#FFFFFFFF",
+            textHex = "#FF3B5998",
+            accentHex = "#FF0EA5E9"
+        ),
+        ThemeMoodPreset(
+            id = "strawberry_picnic",
+            title = "Dã Ngoại Dâu Tây",
+            bgStartHex = "#FFFFFAF6",
+            bgEndHex = "#FFFFE4EC",
+            borderHex = "#FFFFFFFF",
+            textHex = "#FF7F3B4A",
+            accentHex = "#FFFB7185"
+        ),
+        ThemeMoodPreset(
+            id = "starry_dream",
+            title = "Đêm Sao Mộng Mơ",
+            bgStartHex = "#FFF5F3FF",
+            bgEndHex = "#FFE0E7FF",
+            borderHex = "#FFFFFFFF",
+            textHex = "#FF3730A3",
+            accentHex = "#FF818CF8"
+        ),
+        ThemeMoodPreset(
+            id = "sakura_breeze",
+            title = "Gió Hoa Anh Đào",
+            bgStartHex = "#FFFFF8FA",
+            bgEndHex = "#FFFFE3EC",
+            borderHex = "#FFFFFFFF",
+            textHex = "#FF6D3B47",
+            accentHex = "#FFF472B6"
         )
     )
 
@@ -168,7 +213,73 @@ object ThemePresets {
                     accentColorHex = "#FF7BC96F"
                 ),
                 updatedAt = now
+            ),
+            // Extended widgets (themes_gallery.html), one per built-in theme mood.
+            fromMood(
+                "tpl_countdown", "Countdown Đà Lạt", "sky_meadow_chibi", now,
+                CountdownSpec(title = "Chuyến đi Đà Lạt 🌸", targetEpochMillis = ExtraWidgetMath.startOfDayIn(14, now)),
+                decor = DecorPattern.CLOUDS_AND_SPARKLES
+            ),
+            fromMood(
+                "tpl_habit_water", "Uống Nước Hôm Nay", "sky_meadow_chibi", now,
+                HabitCheckSpec(habitTitle = "💧 Uống nước hôm nay", targetCount = 6, iconType = "water")
+            ),
+            fromMood("tpl_week", "Tuần Này", "strawberry_picnic", now, WeekScheduleSpec(), sticker = "builtin:picnic_bunny_cake"),
+            fromMood(
+                "tpl_music", "Music Mood", "sakura_breeze", now,
+                MusicMoodSpec(trackTitle = "Sunny Day", artistSubtitle = "Lo-fi Pastel ♪"),
+                decor = DecorPattern.LEAF_CORNERS
+            ),
+            fromMood(
+                "tpl_polaroid", "Polaroid Kỷ Niệm", "sakura_breeze", now,
+                PolaroidPhotoSpec(captionText = "Kỷ niệm nhỏ ♡"),
+                sticker = "builtin:sakura_cat_matcha"
+            ),
+            fromMood(
+                "tpl_bubbles", "Control Bubbles", "starry_dream", now,
+                ControlBubbleSpec(toggles = listOf("wifi", "sound", "brightness", "night"))
             )
         )
+    }
+
+    /** Template whose card + spec colors are copied from [moodId] (Mood = copied colors, docs §4). */
+    private fun fromMood(
+        configId: String,
+        name: String,
+        moodId: String,
+        now: Long,
+        spec: WidgetSpec,
+        decor: DecorPattern = DecorPattern.NONE,
+        sticker: String? = null
+    ): WidgetConfig {
+        val mood = moods.first { it.id == moodId }
+        return WidgetConfig(
+            configId = configId,
+            name = name,
+            themeMoodId = mood.id,
+            bgColorHex = mood.bgStartHex,
+            bgGradientEndHex = mood.bgEndHex,
+            borderColorHex = mood.borderHex,
+            cornerRadiusDp = 26f,
+            stickerRef = sticker,
+            decorPattern = decor,
+            spec = recolor(spec, mood),
+            updatedAt = now
+        )
+    }
+
+    /** Copies a mood's text/accent colors into any spec (used by Studio's Mood chips too). */
+    fun recolor(spec: WidgetSpec, mood: ThemeMoodPreset): WidgetSpec = when (spec) {
+        is DigitalClockSpec -> spec.copy(textColorHex = mood.textHex)
+        is AnalogClockSpec -> spec.copy(handColorHex = mood.textHex, accentColorHex = mood.accentHex)
+        is PhotoQuoteSpec -> spec.copy(textColorHex = mood.textHex)
+        is WeatherSpec -> spec.copy(textColorHex = mood.textHex)
+        is CalendarBatterySpec -> spec.copy(textColorHex = mood.textHex, accentColorHex = mood.accentHex)
+        is CountdownSpec -> spec.copy(textColorHex = mood.textHex, accentColorHex = mood.accentHex)
+        is HabitCheckSpec -> spec.copy(textColorHex = mood.textHex)
+        is WeekScheduleSpec -> spec.copy(textColorHex = mood.textHex, accentColorHex = mood.accentHex)
+        is MusicMoodSpec -> spec.copy(textColorHex = mood.textHex, vinylColorHex = mood.accentHex)
+        is PolaroidPhotoSpec -> spec.copy(textColorHex = mood.textHex)
+        is ControlBubbleSpec -> spec.copy(bubbleTintHex = mood.bgEndHex)
     }
 }

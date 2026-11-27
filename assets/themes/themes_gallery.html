@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PadCraft Studio — Built-in Themes &amp; New Widgets Gallery</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f0f7ff;
+      --card: #ffffff;
+      --border: #dbeafe;
+      --foreground: #1e293b;
+      --muted-foreground: #64748b;
+    }
+    .kawaii-font {
+      font-family: ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", "Quicksand", "Nunito", "Comic Sans MS", system-ui, sans-serif;
+    }
+    .puffy-widget {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2.5px solid #FFFFFF;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .puffy-widget:hover { transform: translateY(-2px); }
+    .doodle-dash { border: 2px dashed rgba(100, 116, 139, 0.28); }
+    .pad-bezel {
+      box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.35), inset 0 0 0 2px rgba(255,255,255,0.18);
+    }
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .vinyl-spin { animation: spinSlow 6s linear infinite; }
+    .vinyl-paused { animation-play-state: paused; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-4 md:p-6 kawaii-font">
+  <div class="max-w-6xl mx-auto space-y-5">
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-3xl p-4 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+      <div>
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-100 text-sky-700 border border-sky-200">
+          4 Built-in Themes + 6 New Widgets
+        </span>
+        <h1 class="text-lg font-bold mt-1">Thư Viện Theme Mẫu &amp; Đề Xuất Widget Mới cho PadCraft</h1>
+        <p class="text-xs text-[var(--muted-foreground)]">
+          Bấm chuyển giữa 4 chủ đề bên phải để xem toàn bộ Widget tự động đổi bảng màu đồng bộ theo hình nền.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button onclick="selectTheme('sky')" id="t-sky" class="px-3.5 py-2 rounded-2xl text-xs font-bold border-2 border-sky-400 bg-sky-50 text-sky-900">
+          ☁️ Bầu Trời Hoa Cỏ
+        </button>
+        <button onclick="selectTheme('strawberry')" id="t-strawberry" class="px-3.5 py-2 rounded-2xl text-xs font-bold border border-[var(--border)] bg-[var(--background)]">
+          🍓 Dã Ngoại Dâu Tây
+        </button>
+        <button onclick="selectTheme('starry')" id="t-starry" class="px-3.5 py-2 rounded-2xl text-xs font-bold border border-[var(--border)] bg-[var(--background)]">
+          🌙 Đêm Sao Mộng Mơ
+        </button>
+        <button onclick="selectTheme('sakura')" id="t-sakura" class="px-3.5 py-2 rounded-2xl text-xs font-bold border border-[var(--border)] bg-[var(--background)]">
+          🌸 Gió Hoa Anh Đào
+        </button>
+      </div>
+    </div>
+
+    <div class="flex justify-center">
+      <div class="pad-bezel relative bg-slate-800 rounded-[34px] p-3.5 w-full max-w-[960px] aspect-[16/10] overflow-hidden">
+        <div class="absolute top-1.5 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-slate-600 z-30"></div>
+
+        <div class="relative w-full h-full rounded-[24px] overflow-hidden flex flex-col justify-between">
+          <img id="pad-bg" src="./sky_meadow_chibi/wallpaper_landscape.jpg"
+            class="absolute inset-0 w-full h-full object-cover transition-all duration-500 pointer-events-none" />
+
+          <div class="relative z-10 flex items-center justify-between px-6 pt-3 pb-1 text-[11px] font-bold text-white drop-shadow">
+            <span id="theme-status-label">14:15 • ☁️ Bầu Trời Hoa Cỏ</span>
+            <span class="bg-white/35 backdrop-blur-sm px-2.5 py-0.5 rounded-full text-[10px]">88% ♥</span>
+          </div>
+
+          <div class="relative z-10 flex-1 px-6 py-2 grid grid-cols-12 gap-3.5 items-start">
+            <div class="col-span-7 flex flex-col gap-3">
+              <div class="grid grid-cols-12 gap-3">
+                <div class="theme-card col-span-6 puffy-widget rounded-[26px] p-2">
+                  <div class="doodle-dash rounded-[20px] p-3 flex items-center justify-between">
+                    <div>
+                      <div class="theme-accent text-[10px] font-extrabold uppercase">✨ Countdown</div>
+                      <div class="theme-ink text-2xl font-black leading-tight mt-0.5">14 ngày</div>
+                      <div class="theme-sub text-[11px] font-bold">Chuyến đi Đà Lạt 🌸</div>
+                    </div>
+                    <div class="text-3xl">🗓️</div>
+                  </div>
+                </div>
+
+                <div class="theme-card col-span-6 puffy-widget rounded-[26px] p-2">
+                  <div class="doodle-dash rounded-[20px] p-3">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="theme-accent text-[10px] font-extrabold">💧 Uống Nước Hôm Nay</span>
+                      <span id="water-count" class="theme-ink text-[11px] font-black">3/6</span>
+                    </div>
+                    <div id="water-drops" class="flex items-center justify-between gap-1"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 gap-3">
+                <div class="theme-card col-span-7 puffy-widget rounded-[26px] p-2">
+                  <div class="doodle-dash rounded-[20px] p-2.5">
+                    <div class="theme-accent text-[10px] font-extrabold mb-1.5">📅 Tuần Này • Tháng 11</div>
+                    <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold">
+                      <div class="py-1 rounded-xl theme-sub">T2<br/>23</div>
+                      <div class="py-1 rounded-xl theme-sub">T3<br/>24</div>
+                      <div class="py-1 rounded-xl theme-sub">T4<br/>25</div>
+                      <div id="today-pill" class="py-1 rounded-xl bg-sky-500 text-white shadow-sm">T5<br/>26</div>
+                      <div class="py-1 rounded-xl theme-sub">T6<br/>27</div>
+                      <div class="py-1 rounded-xl theme-sub">T7<br/>28</div>
+                      <div class="py-1 rounded-xl theme-sub">CN<br/>29</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="theme-card col-span-5 puffy-widget rounded-[26px] p-2">
+                  <div class="doodle-dash rounded-[20px] p-2.5 flex items-center gap-2.5 h-full">
+                    <button onclick="toggleVinyl()" id="vinyl-disc"
+                      class="vinyl-spin w-12 h-12 rounded-full bg-gradient-to-tr from-pink-300 via-sky-200 to-amber-200 border-2 border-white shadow flex items-center justify-center shrink-0">
+                      <div class="w-4 h-4 rounded-full bg-white border border-slate-300"></div>
+                    </button>
+                    <div class="min-w-0">
+                      <div class="theme-ink text-xs font-extrabold truncate">Sunny Day</div>
+                      <div class="theme-sub text-[10px] font-bold truncate">Lo-fi Pastel ♪</div>
+                      <button onclick="toggleVinyl()" id="vinyl-btn" class="theme-accent text-[10px] font-extrabold mt-0.5">⏸ Tạm dừng</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-12 gap-3">
+                <div class="theme-card col-span-5 puffy-widget rounded-[24px] p-2.5 flex items-center gap-2.5">
+                  <div class="w-11 h-11 rounded-xl bg-amber-100 border-2 border-white flex items-center justify-center text-xl shrink-0">📸</div>
+                  <div>
+                    <div class="theme-ink text-xs font-extrabold">Polaroid</div>
+                    <div class="theme-sub text-[10px] font-bold">Kỷ niệm nhỏ ♡</div>
+                  </div>
+                </div>
+
+                <div class="theme-card col-span-7 puffy-widget rounded-[24px] p-2.5 flex items-center justify-around">
+                  <button onclick="this.classList.toggle('opacity-40')" class="w-9 h-9 rounded-full bg-sky-100 text-sky-700 font-bold text-sm border border-white shadow-sm">📶</button>
+                  <button onclick="this.classList.toggle('opacity-40')" class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold text-sm border border-white shadow-sm">🎧</button>
+                  <button onclick="this.classList.toggle('opacity-40')" class="w-9 h-9 rounded-full bg-amber-100 text-amber-700 font-bold text-sm border border-white shadow-sm">☀️</button>
+                  <button onclick="this.classList.toggle('opacity-40')" class="w-9 h-9 rounded-full bg-purple-100 text-purple-700 font-bold text-sm border border-white shadow-sm">🌙</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="relative z-10 px-6 pb-3 text-[10px] font-bold text-white/90 drop-shadow">
+            ✦ Chạm vào giọt nước hoặc đĩa nhạc để thử tương tác trực tiếp
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const THEMES = {
+      sky: {
+        name: "☁️ Bầu Trời Hoa Cỏ",
+        bg: "./sky_meadow_chibi/wallpaper_landscape.jpg",
+        cardBg: "rgba(255, 253, 248, 0.86)",
+        shadow: "0 8px 20px -4px rgba(59,130,246,0.18), 0 4px 0 0 rgba(186,230,253,0.78)",
+        ink: "#3B5998",
+        sub: "#5B7DB1",
+        accent: "#0284C7",
+        pillBg: "#0EA5E9"
+      },
+      strawberry: {
+        name: "🍓 Dã Ngoại Dâu Tây",
+        bg: "./strawberry_picnic/wallpaper_landscape.jpg",
+        cardBg: "rgba(255, 250, 246, 0.88)",
+        shadow: "0 8px 20px -4px rgba(244,63,94,0.16), 0 4px 0 0 rgba(254,205,211,0.8)",
+        ink: "#7F3B4A",
+        sub: "#A15C6B",
+        accent: "#E11D48",
+        pillBg: "#FB7185"
+      },
+      starry: {
+        name: "🌙 Đêm Sao Mộng Mơ",
+        bg: "./starry_dream/wallpaper_landscape.jpg",
+        cardBg: "rgba(245, 243, 255, 0.86)",
+        shadow: "0 8px 20px -4px rgba(99,102,241,0.22), 0 4px 0 0 rgba(199,210,254,0.8)",
+        ink: "#3730A3",
+        sub: "#5B55B6",
+        accent: "#6366F1",
+        pillBg: "#818CF8"
+      },
+      sakura: {
+        name: "🌸 Gió Hoa Anh Đào",
+        bg: "./sakura_breeze/wallpaper_landscape.jpg",
+        cardBg: "rgba(255, 248, 250, 0.88)",
+        shadow: "0 8px 20px -4px rgba(236,72,153,0.16), 0 4px 0 0 rgba(251,207,232,0.8)",
+        ink: "#6D3B47",
+        sub: "#9A6370",
+        accent: "#DB2777",
+        pillBg: "#F472B6"
+      }
+    };
+
+    function selectTheme(key) {
+      const t = THEMES[key];
+      document.getElementById('pad-bg').src = t.bg;
+      document.getElementById('theme-status-label').textContent = `14:15 • ${t.name}`;
+      document.querySelectorAll('.theme-card').forEach(el => {
+        el.style.background = t.cardBg;
+        el.style.boxShadow = t.shadow;
+      });
+      document.querySelectorAll('.theme-ink').forEach(el => el.style.color = t.ink);
+      document.querySelectorAll('.theme-sub').forEach(el => el.style.color = t.sub);
+      document.querySelectorAll('.theme-accent').forEach(el => el.style.color = t.accent);
+      document.getElementById('today-pill').style.background = t.pillBg;
+
+      ['sky', 'strawberry', 'starry', 'sakura'].forEach(k => {
+        const btn = document.getElementById('t-' + k);
+        btn.className = k === key
+          ? "px-3.5 py-2 rounded-2xl text-xs font-bold border-2 border-sky-400 bg-sky-50 text-sky-900"
+          : "px-3.5 py-2 rounded-2xl text-xs font-bold border border-[var(--border)] bg-[var(--background)]";
+      });
+    }
+
+    let filledDrops = 3;
+    function renderDrops() {
+      const wrap = document.getElementById('water-drops');
+      document.getElementById('water-count').textContent = `${filledDrops}/6`;
+      wrap.innerHTML = Array.from({ length: 6 }, (_, i) => {
+        const active = i < filledDrops;
+        return `<button onclick="filledDrops=${i + 1}; renderDrops();"
+          class="w-7 h-7 rounded-full flex items-center justify-center text-sm transition hover:scale-110 ${active ? 'bg-sky-200 border-2 border-white shadow-sm' : 'bg-white/60 opacity-45'}">💧</button>`;
+      }).join('');
+    }
+    renderDrops();
+
+    let playing = true;
+    function toggleVinyl() {
+      playing = !playing;
+      const disc = document.getElementById('vinyl-disc');
+      const btn = document.getElementById('vinyl-btn');
+      if (playing) {
+        disc.classList.remove('vinyl-paused');
+        btn.textContent = "⏸ Tạm dừng";
+      } else {
+        disc.classList.add('vinyl-paused');
+        btn.textContent = "▶ Phát nhạc";
+      }
+    }
+
+    selectTheme('sky');
+  </script>
+</body>
+</html>

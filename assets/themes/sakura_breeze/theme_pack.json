@@ -1,0 +1,16 @@
+{
+  "themeMoodId": "sakura_breeze",
+  "displayName": "Gió Hoa Anh Đào & Mèo Trà Sữa",
+  "version": 1,
+  "palette": {
+    "skyTopHex": "#A5D8FF",
+    "skyBottomHex": "#FFE3EC",
+    "meadowGreenHex": "#C5E1A5",
+    "accentPinkHex": "#F472B6",
+    "outlineInkHex": "#6D3B47"
+  },
+  "wallpapers": {
+    "landscapeRef": "assets/themes/sakura_breeze/wallpaper_landscape.jpg"
+  },
+  "stickerSheetRef": "assets/themes/sakura_breeze/stickers_sheet.jpg"
+}

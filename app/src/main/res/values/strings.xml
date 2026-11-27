@@ -3,5 +3,6 @@
     <string name="app_name">PadCraft</string>
     <string name="widget_placeholder_tap">Chạm để chọn mẫu PadCraft</string>
     <string name="widget_refresh_battery">Làm mới mức pin</string>
+    <string name="widget_habit_tick">Tăng tiến độ thói quen</string>
     <string name="icon_widget_label">PadCraft Icon 1x1</string>
 </resources>

@@ -1,0 +1,16 @@
+{
+  "themeMoodId": "strawberry_picnic",
+  "displayName": "Dã Ngoại Dâu Tây & Bánh Ngọt",
+  "version": 1,
+  "palette": {
+    "skyTopHex": "#FFE4EC",
+    "skyBottomHex": "#FFF9E6",
+    "meadowGreenHex": "#BCEAD5",
+    "accentPinkHex": "#FB7185",
+    "outlineInkHex": "#7F3B4A"
+  },
+  "wallpapers": {
+    "landscapeRef": "assets/themes/strawberry_picnic/wallpaper_landscape.jpg"
+  },
+  "stickerSheetRef": "assets/themes/strawberry_picnic/stickers_sheet.jpg"
+}

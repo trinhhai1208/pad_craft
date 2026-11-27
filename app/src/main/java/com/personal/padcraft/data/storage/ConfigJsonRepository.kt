@@ -15,6 +15,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import java.io.File
 import java.io.FileOutputStream
 
@@ -158,6 +161,11 @@ class ConfigJsonRepository(
         cleanOrphanAssetsLocked()
     }
 
+    /** Consistent snapshot of saved templates under [mutex] for safe `.zip` export. */
+    suspend fun snapshotForExport(): Pair<List<WidgetConfig>, List<CustomIconConfig>> = mutex.withLock {
+        ensureWidgetsLoaded().toList() to ensureIconsLoaded().toList()
+    }
+
     /**
      * Imports widget & icon templates atomically under [mutex].
      * When [replaceAll] is true, templates referenced by `placed.json` are still preserved
@@ -252,7 +260,20 @@ class ConfigJsonRepository(
         }.getOrElse {
             runCatching {
                 json.decodeFromString(ListSerializer(itemSerializer), text)
-            }.getOrElse { emptyList() }
+            }.getOrElse {
+                // Element-level fallback: salvage valid items if one item has an unknown/corrupt spec.
+                runCatching {
+                    val root = json.parseToJsonElement(text)
+                    val arr: JsonArray? = when (root) {
+                        is JsonObject -> root["items"]?.jsonArray
+                        is JsonArray -> root
+                        else -> null
+                    }
+                    arr?.mapNotNull { el ->
+                        runCatching { json.decodeFromJsonElement(itemSerializer, el) }.getOrNull()
+                    }.orEmpty()
+                }.getOrElse { emptyList() }
+            }
         }
     }
 

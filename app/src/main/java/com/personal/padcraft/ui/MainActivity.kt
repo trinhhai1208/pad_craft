@@ -17,29 +17,32 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.personal.padcraft.PadCraftApp
-import com.personal.padcraft.system.lifecycle.CrashLogStore
-import com.personal.padcraft.system.lifecycle.WeatherSyncJob
-import com.personal.padcraft.system.widget.PendingPinRequest
-import com.personal.padcraft.ui.studio.widget.resolveWidgetPinFallback
 import com.personal.padcraft.data.model.CustomIconConfig
-import com.personal.padcraft.data.model.DigitalClockSpec
 import com.personal.padcraft.data.model.PlacedKind
 import com.personal.padcraft.data.model.WeatherSpec
 import com.personal.padcraft.data.model.WidgetConfig
+import com.personal.padcraft.domain.renderer.TemplateNaming
 import com.personal.padcraft.domain.renderer.AutoIconMatcher
 import com.personal.padcraft.domain.renderer.ProceduralWallpaperGenerator
 import com.personal.padcraft.domain.renderer.ThemePresets
 import com.personal.padcraft.domain.renderer.WallpaperCropEngine
 import com.personal.padcraft.domain.renderer.WidgetBitmapRenderer
+import com.personal.padcraft.domain.renderer.WidgetSizeResolver
+import com.personal.padcraft.system.lifecycle.CrashLogStore
+import com.personal.padcraft.system.lifecycle.WeatherSyncJob
 import com.personal.padcraft.system.widget.BatchPinCoordinator
 import com.personal.padcraft.system.widget.IconWidgetProvider
 import com.personal.padcraft.system.widget.PadCraftWidgetProvider
+import com.personal.padcraft.system.widget.PendingPinRequest
+import com.personal.padcraft.system.widget.PendingPinStore
 import com.personal.padcraft.system.widget.RenderCacheProvider
+import com.personal.padcraft.ui.components.ThemeBackdrops
 import com.personal.padcraft.ui.backup.BackupPackCenterPane
 import com.personal.padcraft.ui.backup.BackupPackInspectorPane
 import com.personal.padcraft.ui.hyperos.HyperOsChecklistCenterPane
@@ -59,6 +62,7 @@ import com.personal.padcraft.ui.studio.wallpaper.WallpaperStudioInspectorPane
 import com.personal.padcraft.ui.studio.widget.WidgetStudioCenterPane
 import com.personal.padcraft.ui.studio.widget.WidgetStudioInspectorPane
 import com.personal.padcraft.ui.studio.widget.requestPinWidget
+import com.personal.padcraft.ui.studio.widget.resolveWidgetPinFallback
 import com.personal.padcraft.ui.theme.PadCraftTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -76,29 +80,61 @@ class MainActivity : ComponentActivity() {
         setContent {
             PadCraftTheme {
                 val scope = rememberCoroutineScope()
-                var destination by remember { mutableStateOf(StudioDestination.WIDGETS) }
+                var destinationName by rememberSaveable { mutableStateOf(StudioDestination.WIDGETS.name) }
+                val destination = remember(destinationName) {
+                    runCatching { StudioDestination.valueOf(destinationName) }.getOrDefault(StudioDestination.WIDGETS)
+                }
 
-                // Widget Studio state
+                // Widget Studio state (persisted across tablet rotation / HyperOS floating window resize)
                 var widgetTemplates by remember { mutableStateOf<List<WidgetConfig>>(emptyList()) }
+                var selectedWidgetId by rememberSaveable { mutableStateOf<String?>(null) }
                 var selectedWidget by remember { mutableStateOf<WidgetConfig?>(null) }
-                var isLandscapePreview by remember { mutableStateOf(true) }
+                var isLandscapePreview by rememberSaveable { mutableStateOf(true) }
+                // Theme whose wallpaper backs the Widget & Icon Studio canvases: follows the last
+                // built-in theme picked on a template (custom / older moods keep the previous one)
+                // and is saved, so a restart reopens on the same background.
+                var studioThemeId by rememberSaveable {
+                    mutableStateOf(ThemeBackdrops.loadStudioTheme(this@MainActivity))
+                }
+                // configId seen on the previous run of the effect: null = templates not loaded yet,
+                // so the startup selection (always the first template) does not override the saved theme.
+                var lastThemeSourceId by remember { mutableStateOf<String?>(null) }
+                LaunchedEffect(selectedWidget?.configId, selectedWidget?.themeMoodId) {
+                    val cfg = selectedWidget ?: return@LaunchedEffect
+                    val isStartupLoad = lastThemeSourceId == null
+                    lastThemeSourceId = cfg.configId
+                    if (!isStartupLoad && ThemeBackdrops.isThemeId(cfg.themeMoodId) && cfg.themeMoodId != studioThemeId) {
+                        studioThemeId = cfg.themeMoodId
+                        ThemeBackdrops.saveStudioTheme(this@MainActivity, cfg.themeMoodId)
+                    }
+                }
                 var previewBitmap by remember { mutableStateOf<Bitmap?>(null) }
                 var widgetStatus by remember { mutableStateOf<String?>(null) }
                 var pendingWidgetPin by remember { mutableStateOf<PendingPinRequest?>(null) }
+                // Template just sent to the Launcher's pin dialog: the next edit forks a copy, so
+                // tweaking the Studio to make another widget never rewrites the one already pinned.
+                // Cleared when the user deliberately re-selects a template or the pin was cancelled.
+                var forkOnEditId by rememberSaveable { mutableStateOf<String?>(null) }
+                var widgetLiveSyncJob by remember { mutableStateOf<Job?>(null) }
                 // Bumped when weather_cache.json changes so the preview re-reads it.
                 var previewRefreshTick by remember { mutableIntStateOf(0) }
 
                 // Icon Studio state (Auto-Match Pack + Custom Single-App)
-                var iconStudioMode by remember { mutableStateOf(IconStudioMode.AUTO_PACK) }
+                var iconStudioModeName by rememberSaveable { mutableStateOf(IconStudioMode.AUTO_PACK.name) }
+                val iconStudioMode = remember(iconStudioModeName) {
+                    runCatching { IconStudioMode.valueOf(iconStudioModeName) }.getOrDefault(IconStudioMode.AUTO_PACK)
+                }
                 var installedLauncherApps by remember { mutableStateOf<List<InstalledLauncherApp>>(emptyList()) }
                 var iconTemplates by remember { mutableStateOf<List<CustomIconConfig>>(emptyList()) }
+                var selectedIconId by rememberSaveable { mutableStateOf<String?>(null) }
                 var iconSelection by remember { mutableStateOf(IconSelectionState()) }
                 val selectedIcon = iconSelection.selectedIcon
                 var placedIconCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
                 var alreadyPinnedPackages by remember { mutableStateOf<Set<String>>(emptySet()) }
-                var checkedAutoPresetIds by remember { mutableStateOf<Set<String>>(emptySet()) }
-                var autoCheckedInitialized by remember { mutableStateOf(false) }
-                var editingAutoPresetId by remember { mutableStateOf<String?>(null) }
+                var checkedAutoPresetIdsList by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+                val checkedAutoPresetIds = remember(checkedAutoPresetIdsList) { checkedAutoPresetIdsList.toSet() }
+                var autoCheckedInitialized by rememberSaveable { mutableStateOf(false) }
+                var editingAutoPresetId by rememberSaveable { mutableStateOf<String?>(null) }
                 var iconStatus by remember { mutableStateOf<String?>(null) }
                 var iconLiveSyncJob by remember { mutableStateOf<Job?>(null) }
                 val iconPinLauncher = rememberIconPinLauncher(app)
@@ -112,15 +148,41 @@ class MainActivity : ComponentActivity() {
                     AutoIconMatcher.buildMappings(autoCandidates, iconTemplates)
                 }
 
-                // Wallpaper Studio state
-                var wallMood by remember { mutableStateOf(ThemePresets.moods.first()) }
-                var wallUri by remember { mutableStateOf<Uri?>(null) }
-                var wallFrameMode by remember { mutableStateOf(WallpaperCropEngine.WallpaperFrameMode.LANDSCAPE) }
-                var wallFitMode by remember { mutableStateOf(WallpaperCropEngine.WallpaperFitMode.FIT_FULL) }
-                var wallZoom by remember { mutableFloatStateOf(1f) }
-                var wallOffsetX by remember { mutableFloatStateOf(0f) }
-                var wallOffsetY by remember { mutableFloatStateOf(0f) }
+                // Wallpaper Studio state (persisted across orientation changes)
+                var wallMoodId by rememberSaveable { mutableStateOf(ThemePresets.moods.first().id) }
+                val wallMood = remember(wallMoodId) {
+                    ThemePresets.moods.firstOrNull { it.id == wallMoodId } ?: ThemePresets.moods.first()
+                }
+                var wallUriString by rememberSaveable { mutableStateOf<String?>(null) }
+                val wallUri = remember(wallUriString) { wallUriString?.let(Uri::parse) }
+                var wallFrameModeName by rememberSaveable {
+                    mutableStateOf(WallpaperCropEngine.WallpaperFrameMode.LANDSCAPE.name)
+                }
+                val wallFrameMode = remember(wallFrameModeName) {
+                    runCatching { WallpaperCropEngine.WallpaperFrameMode.valueOf(wallFrameModeName) }
+                        .getOrDefault(WallpaperCropEngine.WallpaperFrameMode.LANDSCAPE)
+                }
+                var wallFitModeName by rememberSaveable {
+                    mutableStateOf(WallpaperCropEngine.WallpaperFitMode.FIT_FULL.name)
+                }
+                val wallFitMode = remember(wallFitModeName) {
+                    runCatching { WallpaperCropEngine.WallpaperFitMode.valueOf(wallFitModeName) }
+                        .getOrDefault(WallpaperCropEngine.WallpaperFitMode.FIT_FULL)
+                }
+                var wallZoom by rememberSaveable { mutableFloatStateOf(1f) }
+                var wallOffsetX by rememberSaveable { mutableFloatStateOf(0f) }
+                var wallOffsetY by rememberSaveable { mutableFloatStateOf(0f) }
                 var wallStatus by remember { mutableStateOf<String?>(null) }
+
+                fun updateSelectedWidgetState(cfg: WidgetConfig?) {
+                    selectedWidget = cfg
+                    selectedWidgetId = cfg?.configId
+                }
+
+                fun updateIconSelectionState(next: IconSelectionState) {
+                    iconSelection = next
+                    selectedIconId = next.selectedIcon?.iconId
+                }
 
                 suspend fun refreshPlacedIconCounts() {
                     val (counts, pinnedPkgs) = withContext(Dispatchers.IO) {
@@ -165,13 +227,18 @@ class MainActivity : ComponentActivity() {
                             loadedWidgets = app.repository.getWidgetConfigs()
                         }
                         widgetTemplates = loadedWidgets
-                        selectedWidget = loadedWidgets.firstOrNull()
+                        val restoredWidget = selectedWidgetId?.let { id ->
+                            loadedWidgets.firstOrNull { it.configId == id }
+                        } ?: loadedWidgets.firstOrNull()
+                        updateSelectedWidgetState(restoredWidget)
+
                         val loadedIcons = app.repository.getIconConfigs()
                         iconTemplates = loadedIcons
-                        val keptSelected = iconSelection.selectedIcon?.let { cur ->
-                            loadedIcons.firstOrNull { it.iconId == cur.iconId }
+                        val desiredIconId = iconSelection.selectedIcon?.iconId ?: selectedIconId
+                        val keptSelected = desiredIconId?.let { id ->
+                            loadedIcons.firstOrNull { it.iconId == id }
                         }
-                        iconSelection = IconSelectionState(selectedIcon = keptSelected)
+                        updateIconSelectionState(IconSelectionState(selectedIcon = keptSelected))
                         refreshPlacedIconCounts()
                     }.onFailure { t ->
                         CrashLogStore.record("MainActivity.reloadAllData", t)
@@ -199,12 +266,14 @@ class MainActivity : ComponentActivity() {
                 LaunchedEffect(installedLauncherApps, autoMappings, placedIconCounts, alreadyPinnedPackages) {
                     if (!autoCheckedInitialized && installedLauncherApps.isNotEmpty()) {
                         autoCheckedInitialized = true
-                        checkedAutoPresetIds = autoMappings.filter { item ->
+                        checkedAutoPresetIdsList = autoMappings.filter { item ->
                             val cfg = item.config ?: return@filter false
                             val directPinned = (placedIconCounts[item.presetIconId] ?: 0) > 0
                             val pkgPinned = cfg.targetAction == null && cfg.targetPackage in alreadyPinnedPackages
                             !directPinned && !pkgPinned
-                        }.map { it.presetIconId }.toSet()
+                        }.map { it.presetIconId }
+                        editingAutoPresetId = autoMappings.firstOrNull()?.presetIconId
+                    } else if (editingAutoPresetId == null && autoMappings.isNotEmpty()) {
                         editingAutoPresetId = autoMappings.firstOrNull()?.presetIconId
                     }
                 }
@@ -216,12 +285,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                // ON_RESUME fallback for a single widget pin + refresh placed icon counts
+                // ON_RESUME fallback for a single widget pin (survives rotation via PendingPinStore) + refresh counts
                 val lifecycleOwner = LocalLifecycleOwner.current
                 DisposableEffect(lifecycleOwner) {
                     val observer = LifecycleEventObserver { _, event ->
                         if (event == Lifecycle.Event.ON_RESUME) {
                             val request = pendingWidgetPin
+                                ?: PendingPinStore.activeRequests(PlacedKind.WIDGET).maxByOrNull { it.createdAt }
                             scope.launch {
                                 reconcileAndSyncCounts()
                                 if (request != null) {
@@ -229,6 +299,12 @@ class MainActivity : ComponentActivity() {
                                     val bound = withContext(Dispatchers.IO) { resolveWidgetPinFallback(app, request) }
                                     if (bound) widgetStatus = "Đã ghim và gắn mẫu cho widget mới."
                                     pendingWidgetPin = null
+                                    // Pin dialog cancelled: nothing uses the template yet, keep editing in place.
+                                    val stillUnplaced = withContext(Dispatchers.IO) {
+                                        app.repository.getPlacedByTargetId(request.targetId).isEmpty() &&
+                                            PendingPinStore.activeRequests(PlacedKind.WIDGET).none { it.targetId == request.targetId }
+                                    }
+                                    if (stillUnplaced && forkOnEditId == request.targetId) forkOnEditId = null
                                 } else {
                                     delay(1600L)
                                     refreshPlacedIconCounts()
@@ -240,12 +316,15 @@ class MainActivity : ComponentActivity() {
                     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                 }
 
-                // Debounced Live Preview rendering on Dispatchers.Default
+                // Debounced Live Preview rendering at real device density (true 4x2 WYSIWYG)
                 LaunchedEffect(selectedWidget, isLandscapePreview, previewRefreshTick) {
                     val current = selectedWidget ?: return@LaunchedEffect
                     delay(75L)
-                    val wPx = if (isLandscapePreview) 720 else 520
-                    val hPx = if (isLandscapePreview) 360 else 335
+                    val density = resources.displayMetrics.density
+                    val wDp = if (isLandscapePreview) WidgetSizeResolver.DEFAULT_LAND_W_DP else WidgetSizeResolver.DEFAULT_PORT_W_DP
+                    val hDp = if (isLandscapePreview) WidgetSizeResolver.DEFAULT_LAND_H_DP else WidgetSizeResolver.DEFAULT_PORT_H_DP
+                    val wPx = (wDp * density).toInt().coerceAtLeast(160)
+                    val hPx = (hDp * density).toInt().coerceAtLeast(120)
                     val bmp = runCatching {
                         val weather = (current.spec as? WeatherSpec)?.let {
                             app.repository.getWeatherEntry(it.lat, it.lon)
@@ -269,11 +348,12 @@ class MainActivity : ComponentActivity() {
 
                 PadCraftShell(
                     current = destination,
-                    onSelect = { destination = it },
+                    onSelect = { destinationName = it.name },
                     centerPane = {
                         when (destination) {
                             StudioDestination.WIDGETS -> WidgetStudioCenterPane(
                                 selected = selectedWidget,
+                                backdropThemeId = studioThemeId,
                                 isLandscapePreview = isLandscapePreview,
                                 onToggleOrientation = { isLandscapePreview = it },
                                 previewBitmap = previewBitmap,
@@ -291,6 +371,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                         pendingWidgetPin = requestPinWidget(app, cfg) { widgetStatus = it }
+                                        if (pendingWidgetPin != null) forkOnEditId = cfg.configId
                                     }
                                 },
                                 onUpdateAllClick = {
@@ -298,6 +379,7 @@ class MainActivity : ComponentActivity() {
                                     scope.launch(Dispatchers.IO) {
                                         app.repository.saveWidgetConfig(cfg)
                                         PadCraftWidgetProvider.renderAllForTemplate(this@MainActivity, cfg.configId)
+                                        PadCraftWidgetProvider.syncBackgroundSchedulers(this@MainActivity, app)
                                         withContext(Dispatchers.Main) {
                                             widgetStatus = "Đã cập nhật mọi Widget đang dùng mẫu '${cfg.name}'."
                                         }
@@ -309,7 +391,7 @@ class MainActivity : ComponentActivity() {
                                 if (iconStudioMode == IconStudioMode.AUTO_PACK) {
                                     AutoMatchCenterPane(
                                         mode = iconStudioMode,
-                                        onModeChange = { iconStudioMode = it },
+                                        onModeChange = { iconStudioModeName = it.name },
                                         mappings = autoMappings,
                                         checkedPresetIds = checkedAutoPresetIds,
                                         editingPresetId = editingAutoPresetId,
@@ -317,21 +399,21 @@ class MainActivity : ComponentActivity() {
                                         alreadyPinnedPackages = alreadyPinnedPackages,
                                         statusMessage = iconStatus,
                                         onToggleChecked = { presetId ->
-                                            checkedAutoPresetIds = if (presetId in checkedAutoPresetIds) {
-                                                checkedAutoPresetIds - presetId
+                                            checkedAutoPresetIdsList = if (presetId in checkedAutoPresetIds) {
+                                                checkedAutoPresetIdsList - presetId
                                             } else {
-                                                checkedAutoPresetIds + presetId
+                                                checkedAutoPresetIdsList + presetId
                                             }
                                         },
                                         onSelectAllUnpinned = {
-                                            checkedAutoPresetIds = autoMappings.filter { item ->
+                                            checkedAutoPresetIdsList = autoMappings.filter { item ->
                                                 val cfg = item.config ?: return@filter false
                                                 val directPinned = (placedIconCounts[item.presetIconId] ?: 0) > 0
                                                 val pkgPinned = cfg.targetAction == null && cfg.targetPackage in alreadyPinnedPackages
                                                 !directPinned && !pkgPinned
-                                            }.map { it.presetIconId }.toSet()
+                                            }.map { it.presetIconId }
                                         },
-                                        onClearChecked = { checkedAutoPresetIds = emptySet() },
+                                        onClearChecked = { checkedAutoPresetIdsList = emptyList() },
                                         onSelectForEdit = { item -> editingAutoPresetId = item.presetIconId },
                                         onPinSingleItem = { cfg ->
                                             scope.launch {
@@ -341,7 +423,7 @@ class MainActivity : ComponentActivity() {
                                                 } else {
                                                     iconTemplates + cfg
                                                 }
-                                                checkedAutoPresetIds = checkedAutoPresetIds - cfg.iconId
+                                                checkedAutoPresetIdsList = checkedAutoPresetIdsList - cfg.iconId
                                                 iconStatus = "Đã gửi yêu cầu ghim '${cfg.displayLabel}'."
                                                 BatchPinCoordinator.start(listOf(cfg), iconPinLauncher)
                                             }
@@ -366,7 +448,7 @@ class MainActivity : ComponentActivity() {
                                                     toPin.forEach { app.repository.saveIconConfig(it) }
                                                 }
                                                 iconTemplates = withContext(Dispatchers.IO) { app.repository.getIconConfigs() }
-                                                checkedAutoPresetIds = emptySet()
+                                                checkedAutoPresetIdsList = emptyList()
                                                 iconStatus = "Đang ghim lần lượt ${toPin.size} icon đã duyệt..."
                                                 BatchPinCoordinator.start(toPin, iconPinLauncher)
                                             }
@@ -379,8 +461,9 @@ class MainActivity : ComponentActivity() {
                                 } else {
                                     IconStudioCenterPane(
                                         mode = iconStudioMode,
-                                        onModeChange = { iconStudioMode = it },
+                                        onModeChange = { iconStudioModeName = it.name },
                                         selectedIcon = selectedIcon,
+                                        backdropThemeId = studioThemeId,
                                         placedCountForSelected = selectedIcon?.let { placedIconCounts[it.iconId] ?: 0 } ?: 0,
                                         statusMessage = iconStatus,
                                         onSinglePinClick = {
@@ -420,7 +503,7 @@ class MainActivity : ComponentActivity() {
                                 pickedUri = wallUri,
                                 frameMode = wallFrameMode,
                                 onFrameModeChange = { mode ->
-                                    wallFrameMode = mode
+                                    wallFrameModeName = mode.name
                                     wallStatus = null
                                 },
                                 fitMode = wallFitMode,
@@ -488,14 +571,44 @@ class MainActivity : ComponentActivity() {
                             StudioDestination.WIDGETS -> WidgetStudioInspectorPane(
                                 templates = widgetTemplates,
                                 selected = selectedWidget,
-                                onSelectTemplate = { selectedWidget = it },
-                                onUpdateSelected = { updated ->
-                                    selectedWidget = updated
+                                onSelectTemplate = {
+                                    // Picking a template on purpose = edit it (and its pinned widgets) live.
+                                    forkOnEditId = null
+                                    updateSelectedWidgetState(it)
+                                },
+                                onUpdateSelected = onUpdate@{ updated ->
+                                    if (updated.configId == forkOnEditId) {
+                                        // First edit after pinning: keep the pinned template untouched and
+                                        // carry this edit over to a new working copy.
+                                        forkOnEditId = null
+                                        val original = widgetTemplates.firstOrNull { it.configId == updated.configId }
+                                        val copy = updated.copy(
+                                            configId = "tpl_${UUID.randomUUID().toString().take(8)}",
+                                            name = TemplateNaming.nextCopyName(
+                                                original?.name ?: updated.name,
+                                                widgetTemplates.map { it.name }
+                                            ),
+                                            updatedAt = System.currentTimeMillis()
+                                        )
+                                        updateSelectedWidgetState(copy)
+                                        widgetTemplates = widgetTemplates + copy
+                                        scope.launch(Dispatchers.IO) { app.repository.saveWidgetConfig(copy) }
+                                        widgetStatus = "Widget '${original?.name ?: updated.name}' đã ghim được giữ nguyên. " +
+                                            "Đang chỉnh mẫu mới '${copy.name}'."
+                                        return@onUpdate
+                                    }
+                                    updateSelectedWidgetState(updated)
                                     widgetTemplates = widgetTemplates.map {
                                         if (it.configId == updated.configId) updated else it
                                     }
                                     scope.launch(Dispatchers.IO) {
                                         app.repository.saveWidgetConfig(updated)
+                                    }
+                                    widgetLiveSyncJob?.cancel()
+                                    widgetLiveSyncJob = scope.launch(Dispatchers.IO) {
+                                        delay(400L)
+                                        PadCraftWidgetProvider.renderAllForTemplate(this@MainActivity, updated.configId)
+                                        PadCraftWidgetProvider.syncBackgroundSchedulers(this@MainActivity, app)
                                     }
                                 },
                                 onCreateNew = {
@@ -503,7 +616,7 @@ class MainActivity : ComponentActivity() {
                                         configId = "tpl_${UUID.randomUUID().toString().take(8)}",
                                         name = "Mẫu mới"
                                     )
-                                    selectedWidget = newCfg
+                                    updateSelectedWidgetState(newCfg)
                                     widgetTemplates = widgetTemplates + newCfg
                                     scope.launch(Dispatchers.IO) { app.repository.saveWidgetConfig(newCfg) }
                                 },
@@ -514,7 +627,7 @@ class MainActivity : ComponentActivity() {
                                         name = "${cur.name} (Copy)",
                                         updatedAt = System.currentTimeMillis()
                                     )
-                                    selectedWidget = copy
+                                    updateSelectedWidgetState(copy)
                                     widgetTemplates = widgetTemplates + copy
                                     scope.launch(Dispatchers.IO) { app.repository.saveWidgetConfig(copy) }
                                 },
@@ -524,9 +637,11 @@ class MainActivity : ComponentActivity() {
                                     if (widgetTemplates.size <= 1) return@WidgetStudioInspectorPane
                                     val remaining = widgetTemplates.filterNot { it.configId == cur.configId }
                                     widgetTemplates = remaining
-                                    selectedWidget = remaining.firstOrNull()
+                                    updateSelectedWidgetState(remaining.firstOrNull())
                                     scope.launch(Dispatchers.IO) {
                                         app.repository.deleteWidgetTemplate(cur.configId)
+                                        PadCraftWidgetProvider.renderAllForTemplate(this@MainActivity, cur.configId)
+                                        PadCraftWidgetProvider.syncBackgroundSchedulers(this@MainActivity, app)
                                     }
                                 }
                             )
@@ -555,8 +670,8 @@ class MainActivity : ComponentActivity() {
                                             } else {
                                                 iconTemplates + updatedCfg
                                             }
-                                            if ((placedIconCounts[item.presetIconId] ?: 0) == 0) {
-                                                checkedAutoPresetIds = checkedAutoPresetIds + item.presetIconId
+                                            if ((placedIconCounts[item.presetIconId] ?: 0) == 0 && item.presetIconId !in checkedAutoPresetIds) {
+                                                checkedAutoPresetIdsList = checkedAutoPresetIdsList + item.presetIconId
                                             }
                                             scope.launch(Dispatchers.IO) {
                                                 app.repository.saveIconConfig(updatedCfg)
@@ -598,8 +713,8 @@ class MainActivity : ComponentActivity() {
                                                     val fresh = AutoIconMatcher.autoMatchSingle(item.skyIcon, item.presetIconId, autoCandidates)
                                                     if (fresh.config != null) {
                                                         app.repository.saveIconConfig(fresh.config)
-                                                        IconWidgetProvider.renderAllForTemplate(this@MainActivity, item.presetIconId)
                                                     }
+                                                    IconWidgetProvider.renderAllForTemplate(this@MainActivity, item.presetIconId)
                                                 }
                                                 withContext(Dispatchers.Main) {
                                                     refreshPlacedIconCounts()
@@ -621,7 +736,7 @@ class MainActivity : ComponentActivity() {
                                         onSelectIcon = { cfg ->
                                             iconStatus = null
                                             val next = iconSelection.selectApp(cfg, iconTemplates)
-                                            iconSelection = next
+                                            updateIconSelectionState(next)
                                             val resolved = next.selectedIcon ?: cfg
                                             if (iconTemplates.none { it.iconId == resolved.iconId }) {
                                                 iconTemplates = iconTemplates + resolved
@@ -631,12 +746,16 @@ class MainActivity : ComponentActivity() {
                                         onDeleteIcon = { cfg ->
                                             val remaining = iconTemplates.filterNot { it.iconId == cfg.iconId }
                                             iconTemplates = remaining
-                                            iconSelection = iconSelection.afterDeleteTemplate(cfg.iconId, remaining)
+                                            updateIconSelectionState(iconSelection.afterDeleteTemplate(cfg.iconId, remaining))
                                             iconStatus = "Đã xóa mẫu icon '${cfg.displayLabel}'."
-                                            scope.launch(Dispatchers.IO) { app.repository.deleteIconTemplate(cfg.iconId) }
+                                            scope.launch(Dispatchers.IO) {
+                                                app.repository.deleteIconTemplate(cfg.iconId)
+                                                IconWidgetProvider.renderAllForTemplate(this@MainActivity, cfg.iconId)
+                                                withContext(Dispatchers.Main) { refreshPlacedIconCounts() }
+                                            }
                                         },
                                         onUpdateIcon = { updated ->
-                                            iconSelection = iconSelection.updateSelected(updated)
+                                            updateIconSelectionState(iconSelection.updateSelected(updated))
                                             iconTemplates = if (iconTemplates.any { it.iconId == updated.iconId }) {
                                                 iconTemplates.map { if (it.iconId == updated.iconId) updated else it }
                                             } else {
@@ -657,20 +776,20 @@ class MainActivity : ComponentActivity() {
 
                             StudioDestination.WALLPAPER -> WallpaperStudioInspectorPane(
                                 selectedMood = wallMood,
-                                onSelectMood = { wallMood = it },
+                                onSelectMood = { wallMoodId = it.id },
                                 pickedUri = wallUri,
                                 onSelectPresetWallpaper = { uri, targetFrame, defaultOffY ->
-                                    wallUri = uri
-                                    wallFrameMode = targetFrame
-                                    wallFitMode = WallpaperCropEngine.WallpaperFitMode.FIT_FULL
+                                    wallUriString = uri.toString()
+                                    wallFrameModeName = targetFrame.name
+                                    wallFitModeName = WallpaperCropEngine.WallpaperFitMode.FIT_FULL.name
                                     wallZoom = 1f
                                     wallOffsetX = 0f
                                     wallOffsetY = defaultOffY
                                     wallStatus = null
                                 },
                                 onPickCustomUri = { uri ->
-                                    wallUri = uri
-                                    wallFitMode = WallpaperCropEngine.WallpaperFitMode.FIT_FULL
+                                    wallUriString = uri?.toString()
+                                    wallFitModeName = WallpaperCropEngine.WallpaperFitMode.FIT_FULL.name
                                     wallZoom = 1f
                                     wallOffsetX = 0f
                                     wallOffsetY = 0f
@@ -678,7 +797,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 fitMode = wallFitMode,
                                 onFitModeChange = { mode ->
-                                    wallFitMode = mode
+                                    wallFitModeName = mode.name
                                     wallOffsetX = 0f
                                     wallOffsetY = 0f
                                 },

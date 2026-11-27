@@ -111,8 +111,8 @@
           </div>
 
           <div class="puffy-card rounded-2xl p-2.5 text-center space-y-1">
-            <div class="w-10 h-10 mx-auto sticker-crop st-cat"></div>
-            <div class="text-[10px] font-extrabold text-[#3B5998]">Sky Meadow</div>
+            <div id="rail-sticker" class="w-10 h-10 mx-auto sticker-crop st-cat"></div>
+            <div id="rail-theme-name" class="text-[10px] font-extrabold text-[#3B5998]">Sky Meadow</div>
             <div class="text-[9px] font-bold text-emerald-600 bg-emerald-50 rounded-full py-0.5">● Đang chọn</div>
           </div>
         </aside>
@@ -158,7 +158,7 @@
                   <div class="w-12 h-12 rounded-2xl core-icon ic-notes shadow-sm cursor-pointer hover:scale-110 transition"></div>
                   <div class="w-12 h-12 rounded-2xl core-icon ic-calendar shadow-sm cursor-pointer hover:scale-110 transition"></div>
                   <div class="w-12 h-12 rounded-2xl core-icon ic-clock shadow-sm cursor-pointer hover:scale-110 transition"></div>
-                  <div class="w-12 h-12 rounded-2xl core-icon ic-settings shadow-sm cursor-pointer hover:scale-110 transition"></div>
+                  <img src="./icon_zalo.jpg" alt="Zalo" class="w-12 h-12 rounded-2xl object-cover shadow-sm cursor-pointer hover:scale-110 transition" />
                 </div>
               </div>
             </div>
@@ -201,6 +201,24 @@
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-extrabold text-[#3B5998]">🎀 Tùy chỉnh Widget</h3>
               <span class="text-[10px] font-bold text-pink-500 bg-pink-50 px-2 py-0.5 rounded-full">Live Sync</span>
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="text-[11px] font-bold text-[#5B7DB1]">Chủ đề &amp; Background (4 mẫu)</label>
+              <div class="grid grid-cols-2 gap-1.5 text-[10px] font-bold">
+                <button onclick="selectTheme('sky')" id="th-sky" class="puffy-card rounded-xl p-1.5 flex items-center gap-1.5 border-sky-400 bg-sky-50 text-[#3B5998]">
+                  <span>☁️</span><span class="truncate">Bầu Trời</span>
+                </button>
+                <button onclick="selectTheme('strawberry')" id="th-strawberry" class="puffy-card rounded-xl p-1.5 flex items-center gap-1.5 text-[#5B7DB1]">
+                  <span>🍓</span><span class="truncate">Dâu Tây</span>
+                </button>
+                <button onclick="selectTheme('starry')" id="th-starry" class="puffy-card rounded-xl p-1.5 flex items-center gap-1.5 text-[#5B7DB1]">
+                  <span>🌙</span><span class="truncate">Đêm Sao</span>
+                </button>
+                <button onclick="selectTheme('sakura')" id="th-sakura" class="puffy-card rounded-xl p-1.5 flex items-center gap-1.5 text-[#5B7DB1]">
+                  <span>🌸</span><span class="truncate">Anh Đào</span>
+                </button>
+              </div>
             </div>
 
             <div class="space-y-1.5">
@@ -329,16 +347,69 @@
       document.getElementById('radius-val').textContent = val + 'dp';
     }
 
+    const APP_THEMES = {
+      sky: {
+        label: "Sky Meadow",
+        bgLand: "./wallpaper_landscape.jpg",
+        bgPort: "./wallpaper_portrait.jpg",
+        stickers: "./stickers_sheet.jpg",
+        cardBg: "rgba(255,253,248,0.88)"
+      },
+      strawberry: {
+        label: "Strawberry",
+        bgLand: "../strawberry_picnic/wallpaper_landscape.jpg",
+        bgPort: "../strawberry_picnic/wallpaper_landscape.jpg",
+        stickers: "../strawberry_picnic/stickers_sheet.jpg",
+        cardBg: "rgba(255,250,246,0.9)"
+      },
+      starry: {
+        label: "Starry Dream",
+        bgLand: "../starry_dream/wallpaper_landscape.jpg",
+        bgPort: "../starry_dream/wallpaper_landscape.jpg",
+        stickers: "../starry_dream/stickers_sheet.jpg",
+        cardBg: "rgba(245,243,255,0.9)"
+      },
+      sakura: {
+        label: "Sakura Breeze",
+        bgLand: "../sakura_breeze/wallpaper_landscape.jpg",
+        bgPort: "../sakura_breeze/wallpaper_landscape.jpg",
+        stickers: "../sakura_breeze/stickers_sheet.jpg",
+        cardBg: "rgba(255,248,250,0.9)"
+      }
+    };
+    let activeTheme = 'sky';
+    let activeRatio = 'land';
+
+    function selectTheme(key) {
+      activeTheme = key;
+      const t = APP_THEMES[key];
+      document.getElementById('canvas-bg').src = activeRatio === 'port' ? t.bgPort : t.bgLand;
+      document.getElementById('rail-theme-name').textContent = t.label;
+      document.getElementById('live-widget-card').style.background = t.cardBg;
+      document.querySelectorAll('.sticker-crop').forEach(el => {
+        el.style.backgroundImage = `url('${t.stickers}')`;
+      });
+      ['sky', 'strawberry', 'starry', 'sakura'].forEach(k => {
+        const b = document.getElementById('th-' + k);
+        b.className = k === key
+          ? "puffy-card rounded-xl p-1.5 flex items-center gap-1.5 border-sky-400 bg-sky-50 text-[#3B5998]"
+          : "puffy-card rounded-xl p-1.5 flex items-center gap-1.5 text-[#5B7DB1]";
+      });
+      showToast(`🎨 Đã chuyển sang chủ đề ${t.label}!`);
+    }
+
     function setCanvasRatio(mode) {
+      activeRatio = mode;
       const bg = document.getElementById('canvas-bg');
       const bL = document.getElementById('ratio-land');
       const bP = document.getElementById('ratio-port');
+      const t = APP_THEMES[activeTheme];
       if (mode === 'port') {
-        bg.src = './wallpaper_portrait.jpg';
+        bg.src = t.bgPort;
         bP.className = "px-2.5 py-1 rounded-full bg-sky-500 text-white";
         bL.className = "px-2.5 py-1 rounded-full text-[#5B7DB1]";
       } else {
-        bg.src = './wallpaper_landscape.jpg';
+        bg.src = t.bgLand;
         bL.className = "px-2.5 py-1 rounded-full bg-sky-500 text-white";
         bP.className = "px-2.5 py-1 rounded-full text-[#5B7DB1]";
       }

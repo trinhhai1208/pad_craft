@@ -42,6 +42,7 @@ fun HyperOsChecklistCenterPane() {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

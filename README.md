@@ -9,6 +9,8 @@ Mục tiêu: APK siêu nhẹ (~3–6 MB), không quảng cáo, chạy offline (t
 - **Widget Studio** — thiết kế widget dạng WYSIWYG rồi ghim lên Home Screen:
   - Đồng hồ số (`TextClock`, 6 họ font hệ thống) và đồng hồ kim (`AnalogClock`), chạy trên Launcher gần như không tốn pin
   - Ảnh + trích dẫn, Thời tiết (Open-Meteo, không cần API key), Lịch / Pin
+  - Đếm ngược, Thói quen hôm nay (chạm góc ＋ để +1, tự về 0 lúc nửa đêm), Tuần này, Nhạc mood, Khung Polaroid, Bong bóng phím tắt (mở Wi-Fi / âm lượng / độ sáng... trong Cài đặt)
+  - 4 mood theo theme mẫu: Bầu Trời Hoa Cỏ, Dã Ngoại Dâu Tây, Đêm Sao Mộng Mơ, Gió Hoa Anh Đào
   - Tự đổi bố cục khi xoay màn hình hoặc resize widget
   - Chỉnh sửa lại widget đã ghim qua `WidgetConfigActivity`
 - **Icon Studio** — tạo icon 1x1 không badge (24 icon Sky Meadow có sẵn, tự khớp icon theo app đã cài) và ghim hàng loạt theo hàng đợi tuần tự
@@ -38,7 +40,7 @@ app/src/main/java/com/personal/padcraft/
 ├── system/      # lifecycle (boot, day change, weather job), widget (providers, pin queue)
 └── ui/          # Compose screens: studio/{widget,icon,wallpaper}, backup, hyperos, navigation
 app/src/test/    # Unit test (JUnit 4, Robolectric)
-assets/themes/   # Bản thiết kế gốc của theme sky_meadow_chibi + theme_pack.json
+assets/themes/   # Bản thiết kế gốc của 4 theme mẫu (sky_meadow_chibi, strawberry_picnic, starry_dream, sakura_breeze) + theme_pack.json
 docs/            # Tài liệu kiến trúc, kế hoạch triển khai, credits
 tools/           # slice_theme_assets.py — cắt design sheet thành drawable WebP
 ```
